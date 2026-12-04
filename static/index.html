@@ -159,6 +159,19 @@ const DIALOGUES = {
     [['Didi', "Touche pas à mon tablier, t'as les mains toutes noires!"], ['Groloup', "Ma chaîne a débarqué."], ['Didi', "Pis tu l'as remise?"], ['Groloup', "Oui. J'ai gardé un peu de graisse en souvenir."]],
     [['Groloup', "J'ai réparé mon bicycle en pleine côte!"], ['Didi', "T'es rendu mécanicien?"], ['Groloup', "Pour les chaînes, oui. Pour le reste, je prie."]],
   ],
+  // combat à poings nus contre un ours (mini-jeu)
+  combat: {
+    ok: [
+      [['Groloup', "Je me suis battu avec un ours dans le rang!"], ['Didi', "Voyons donc, Groloup!"], ['Groloup', "Juré craché. Il est parti à l'épouvante."], ['Didi', "Lui ou toi?"], ['Groloup', "...Lui. Plus vite que moi."]],
+      [['Didi', "T'as les jointures toutes rouges!"], ['Groloup', "Un ours m'a cherché la chicane."], ['Didi', "Pis?"], ['Groloup', "Il l'a trouvée."]],
+      [['Groloup', "J'ai sauvé mes bleuets d'un ours, à poings nus!"], ['Didi', "Mon héros!"], ['Groloup', "Je t'en aurais ben gardé... mais je les ai mangés pour reprendre des forces."]],
+    ],
+    rate: [
+      [['Didi', "T'as du poil d'ours sur ta chemise!"], ['Groloup', "On s'est colletaillés un peu."], ['Didi', "Qui a gagné?"], ['Groloup', "...Lui. Mais j'ai gardé mon honneur."]],
+      [['Groloup', "Un ours m'a volé mes bleuets."], ['Didi', "Pis tu l'as laissé faire?"], ['Groloup', "On a négocié. Il avait des meilleurs arguments: des griffes."]],
+      [['Didi', "T'es tout débiscaillé!"], ['Groloup', "J'ai boxé un ours."], ['Didi', "Pis?"], ['Groloup', "Pis l'ours aussi, il m'a boxé. Plus souvent."]],
+    ],
+  },
   // le père de Didi fendait du bois (mini-jeu)
   bois: {
     ok: [
@@ -788,6 +801,8 @@ const Sound = {
       case 'badge': [784, 1047, 1319, 1568].forEach((f, k) => this.osc('triangle', f, t + k * .07, .18, .2)); break;
       case 'bleuet': this.osc('triangle', 660, t, .07, .2, null, 990); break;
       case 'baisse': this.osc('pulse50', 330, t, .25, .08, null, 160); break;
+      case 'paf': this.noise(t, .06, .3, 900, 'bandpass'); this.osc('sine', 150, t, .09, .3, null, 60); break;
+      case 'vlan': this.noise(t, .22, .22, 2600, 'highpass'); this.osc('sawtooth', 340, t, .2, .06, null, 110); break;
     }
   },
 };
@@ -1010,6 +1025,73 @@ function makeBucheron(haut) {
   if (!haut) { LN(x, 20, 22, 24, 25, manche); rect2(x, 23, 25, 4, 3, fer); rect2(x, 23, 27, 4, 1, fil); }
   return c;
 }
+// Groloup à poings nus (combat contre l'ours), tourné vers la droite: garde, coup, esquive, touche, victoire, ko
+function makeBoxeur(pose) {
+  const [c, x] = mkCanvas(32, 36);
+  const L = LOOK.groloup;
+  const P0 = {
+    garde: { hip: [12, 25], sh: [13, 16], m1: [21, 14], m2: [18, 16], f1: [16, 35], f2: [8, 35], tete: 'groloupEffort' },
+    coup: { hip: [13, 25], sh: [16, 16], m1: [26, 15], m2: [17, 17], f1: [18, 35], f2: [8, 35], tete: 'groloupEffort' },
+    esquive: { hip: [11, 25], sh: [8, 17], m1: [15, 15], m2: [13, 18], f1: [15, 35], f2: [6, 35], tete: 'groloupEffort' },
+    touche: { hip: [10, 26], sh: [6, 18], m1: [2, 12], m2: [12, 22], f1: [15, 35], f2: [5, 35], tete: 'groloup' },
+    victoire: { hip: [12, 25], sh: [13, 16], m1: [17, 6], m2: [9, 8], f1: [16, 35], f2: [8, 35], tete: 'groloupHappy' },
+    ko: { hip: [11, 33], sh: [10, 24], m1: [6, 32], m2: [15, 31], f1: [21, 35], f2: [19, 35], tete: 'groloup' },
+  }[pose];
+  const fwd = (a, b) => a[0] > b[0], bas = (a, b) => a[1] > b[1];
+  // jambe d'en arrière, bras d'en arrière (plus foncés)
+  const k2 = ik(P0.hip[0], P0.hip[1], P0.f2[0], P0.f2[1], 5.5, 5.5, fwd);
+  LN2(x, P0.hip[0], P0.hip[1], k2[0], k2[1], L.pantsD); LN2(x, k2[0], k2[1], P0.f2[0], P0.f2[1], L.pantsD);
+  x.fillStyle = L.shoe; x.fillRect(Math.round(P0.f2[0]) - 1, Math.round(P0.f2[1]) - 1, 3, 2);
+  const s2 = [P0.sh[0] - 1, P0.sh[1] + 1], e2 = ik(s2[0], s2[1], P0.m2[0], P0.m2[1], 5, 5, bas);
+  LN(x, s2[0], s2[1], e2[0], e2[1], L.shirtD); LN(x, e2[0], e2[1], P0.m2[0], P0.m2[1], L.skinD);
+  rect2(x, Math.round(P0.m2[0]) - 1, Math.round(P0.m2[1]) - 1, 2, 2, L.skinD);
+  drawRiderFront(x, { look: L, head: P0.tete, plaid: false, leg: 5.5 }, { hip: P0.hip, sh: P0.sh, hand: P0.m1, p1: P0.f1 });
+  // le poing d'en avant, par-dessus le menton quand il se garde
+  rect2(x, Math.round(P0.m1[0]) - 1, Math.round(P0.m1[1]) - 1, 2, 2, L.skin); P1(x, P0.m1[0], P0.m1[1], L.skinD);
+  return c;
+}
+// L'ours debout sur ses pattes d'en arrière, tourné vers la gauche (vers Groloup): 30 x 38, les pieds en bas
+function makeOursDebout(pose) {
+  const [c, x] = mkCanvas(30, 38);
+  const b = '#231c1c', bD = '#150f0f', h = '#3d3232', rim = '#4e4040', m = '#a0764e', mD = '#7a5636', griffe = '#e8e0d0';
+  const lean = pose === 'frappe' ? -2 : pose === 'sonne' ? 1 : 0;
+  const tete = [13 + lean, 9 + (pose === 'sonne' ? 1 : 0)], epaule = [14 + lean, 17];
+  const pattes = {
+    garde: [[6, 15], [9, 19]], debout: [[7, 2], [21, 3]], leve: [[20, 1], [8, 19]],
+    frappe: [[1, 23], [10, 20]], sonne: [[11, 27], [20, 28]],
+  }[pose];
+  const bras = (a, pt, col, bord) => {
+    if (bord) {
+      for (let k = -2; k <= 2; k++) { LN(x, a[0] + k, a[1], pt[0] + k, pt[1], bord); LN(x, a[0], a[1] + k, pt[0], pt[1] + k, bord); }
+      DISC(x, pt[0], pt[1], 3, 3, bord);
+    }
+    for (let k = -1; k <= 1; k++) { LN(x, a[0] + k, a[1], pt[0] + k, pt[1], col); LN(x, a[0], a[1] + k, pt[0], pt[1] + k, col); }
+    DISC(x, pt[0], pt[1], 2, 2, col);
+  };
+  // bras d'en arrière (dans l'ombre), jambes, corps
+  bras([epaule[0] + 3, epaule[1] + 1], pattes[1], bD);
+  DISC(x, 20, 32, 3, 4, bD); DISC(x, 13, 32, 3, 4, b);
+  rect2(x, 17, 35, 6, 3, bD); rect2(x, 10, 35, 6, 3, b);
+  P1(x, 10, 37, griffe); P1(x, 12, 37, griffe); P1(x, 17, 37, '#b8b0a0');
+  DISC(x, 16 + lean / 2, 23, 7, 10, b);
+  LN(x, 22 + lean / 2, 15, 23 + lean / 2, 28, h); LN(x, 21 + lean / 2, 14, 18 + lean / 2, 13, h);
+  // tête: oreilles rondes, museau pâle, truffe, oeil
+  for (const ex of [tete[0] - 3, tete[0] + 3]) { rect2(x, ex - 1, tete[1] - 6, 3, 2, b); P1(x, ex - 1, tete[1] - 7, b); P1(x, ex, tete[1] - 7, b); P1(x, ex, tete[1] - 6, rim); }
+  DISC(x, tete[0], tete[1], 5, 4, b);
+  DISC(x, tete[0] - 5, tete[1] + 2, 3, 2, m); LN(x, tete[0] - 7, tete[1] + 3, tete[0] - 3, tete[1] + 4, mD);
+  rect2(x, tete[0] - 8, tete[1] + 1, 2, 2, '#000');
+  if (pose === 'sonne') { P1(x, tete[0] - 2, tete[1] - 2, '#f0f0f0'); P1(x, tete[0] - 1, tete[1] - 1, '#f0f0f0'); P1(x, tete[0] - 1, tete[1] - 2, '#f0f0f0'); }
+  else { P1(x, tete[0] - 2, tete[1] - 1, '#f0f0f0'); P1(x, tete[0] - 1, tete[1] - 1, '#000'); }
+  if (pose === 'debout' || pose === 'leve' || pose === 'frappe') {
+    // gueule ouverte: il gronde
+    rect2(x, tete[0] - 7, tete[1] + 4, 4, 2, '#5a1418'); P1(x, tete[0] - 7, tete[1] + 4, '#ffffff'); P1(x, tete[0] - 4, tete[1] + 4, '#ffffff');
+  } else if (pose === 'sonne') P1(x, tete[0] - 6, tete[1] + 4, '#e87a8a');   // la langue sortie
+  // bras d'en avant, avec ses griffes du côté de Groloup
+  bras(epaule, pattes[0], b, rim);
+  const pt = pattes[0];
+  if (pose !== 'sonne') for (let k = 0; k < 3; k++) P1(x, pt[0] - 2, pt[1] - 1 + k, griffe);
+  return c;
+}
 function makeTandem(f) {
   const [c, x] = mkCanvas(46, 36);
   const crank = f / 8 * Math.PI * 2, wheelA = -f / 8 * Math.PI;
@@ -1037,6 +1119,8 @@ function buildSprites() {
   for (let f = 0; f < 6; f++) SPR.walk.push(makeWalker(f, LOOK.groloup));
   SPR.stand = makeWalker(0, LOOK.groloup, true);
   SPR.bucheron = [makeBucheron(true), makeBucheron(false)];
+  SPR.boxeur = {}; for (const p of ['garde', 'coup', 'esquive', 'touche', 'victoire', 'ko']) SPR.boxeur[p] = makeBoxeur(p);
+  SPR.oursDebout = {}; for (const p of ['garde', 'debout', 'leve', 'frappe', 'sonne']) SPR.oursDebout[p] = makeOursDebout(p);
   // grosse auto de police des années 70 (roule vers la gauche), gyrophare allumé / éteint
   SPR.police = [0, 1].map(f => {
     const [c, x] = mkCanvas(78, 34);
@@ -2091,13 +2175,23 @@ function updateFoudre(dt) {
 
 // ---------------- DÉFIS (mini-jeux, chacun au plus une fois par partie, un seul par visite) ----------------
 // crev: crevaison (taper pour pomper) · chaine: chaîne débarquée (alterner gauche/droite) · bois: le père de Didi (taper dans le vert)
-const DEFIS = ['crev', 'chaine', 'bois'];
+// combat: un ours se lève sur le chemin, combat à poings nus (taper pour frapper, GAUCHE pour esquiver sa patte)
+const DEFIS = ['crev', 'chaine', 'bois', 'combat'];
 function planDefis(debut) {
   const libres = [];
   for (let v = Math.max(2, debut); v <= Math.max(7, debut + 4); v++) libres.push(v);
   const p = {};
   for (const d of DEFIS) p[d] = Math.random() < .75 && libres.length ? libres.splice((Math.random() * libres.length) | 0, 1)[0] : 0;
   return p;   // numéro de visite, 0 = pas cette partie, -1 = déjà fait
+}
+// une partie commencée avant l'arrivée d'un nouveau défi le reçoit aussi: même chance, à une visite encore libre
+function ajouterDefis(p, debut) {
+  for (const d of DEFIS) {
+    if (p[d] != null) continue;
+    const pris = Object.values(p), libres = [];
+    for (let v = Math.max(2, debut); v <= Math.max(7, debut + 4); v++) if (!pris.includes(v)) libres.push(v);
+    p[d] = Math.random() < .75 && libres.length ? libres[(Math.random() * libres.length) | 0] : 0;
+  }
 }
 function planifierDefi() {
   G.defi = null; G.defiPlan = null;
@@ -2140,6 +2234,12 @@ function startDefi() {
     P.x = DP.x - 26; P.y = gyAt(G.lev, P.x); P.angle = 0; P.pose = 'hache';
     D.ph = 0; D.vit = 3.2; D.zone = .16; D.pos = .5; D.logT = 0;
     Sound.fx('blip');
+  } else if (D.type === 'combat') {
+    // Groloup accote son bicycle; l'ours sort du bois à quatre pattes, se lève pis gronde
+    P.angle = 0; P.face = 1; P.y = gyAt(G.lev, P.x); P.pose = 'boxe';
+    D.g = 'garde'; D.gT = 0; D.blesse = 0;
+    D.ours = { x: P.x + 110, etat: 'arrive', t: 0, attente: 1.6, prep: COMBAT.prep0, n: 0, recul: 0 };
+    Sound.fx('grogne');
   } else {
     P.pose = 'debout';
     if (D.type === 'crev') { Sound.fx('pschit'); G.shake = .2; vibrer(120); }
@@ -2149,18 +2249,110 @@ function startDefi() {
 }
 function finirDefi() {
   const D = G.defi;
-  D.val = 1; D.phase = 'fini'; D.t = 0; D.haut = true;
-  Sound.fx('repos'); Sound.play('montee' + musicNo());
+  D.phase = 'fini'; D.t = 0; D.haut = true;
+  if (D.type !== 'combat') D.val = 1;
+  const perdu = D.type === 'combat' && D.blesse >= COMBAT.chances;
+  Sound.fx(perdu ? 'baisse' : 'repos'); Sound.play('montee' + musicNo());
   if (D.type === 'bois') {
     D.ok = D.rates <= 3;
     const pr = G.lev.pere; pr.nod = 1.6;
     if (D.ok) addAmour(2);
-  } else if (D.duree < 3.5) { D.bonus = true; addAmour(1); }
-  G.stats.defi = { type: D.type, duree: D.duree, ok: D.type !== 'bois' || D.ok };
+  } else if (D.type === 'combat') finirCombat(D, !perdu);
+  else if (D.duree < 3.5) { D.bonus = true; addAmour(1); }
+  G.stats.defi = { type: D.type, duree: D.duree, ok: D.type === 'bois' || D.type === 'combat' ? D.ok : true };
+}
+
+// ---- le combat contre l'ours ----
+// L'ours lève la patte (on le voit venir: un « ! » pis un grondement), puis il frappe. GAUCHE avant que la patte
+// tombe: Groloup esquive, l'ours perd l'équilibre un moment, pis les coups de poing comptent triple. Sans esquive,
+// les coups de poing ne suffisent pas: l'ours reprend courage, pis au troisième coup de patte, il gagne (il mange les
+// bleuets de la jauge de vent). D.val = le courage perdu par l'ours (1: il se sauve).
+const COMBAT = { poing: .024, poingOuvert: .07, reprend: .015, blessure: .12, chances: 3, ouvert: 1.1, prep0: .85, prepMin: .5, distance: 20 };
+function updateCombat(D, dt, tape) {
+  const O = D.ours, lev = G.lev;
+  O.t += dt; O.recul = Math.max(0, O.recul - dt); D.gT = Math.max(0, D.gT - dt); D.msgT = Math.max(0, (D.msgT || 0) - dt); D.popT = Math.max(0, (D.popT || 0) - dt);
+  if (D.phase === 'debut') {
+    if (O.etat === 'arrive') {
+      O.x = Math.max(P.x + COMBAT.distance, O.x - 75 * dt);
+      if (O.x <= P.x + COMBAT.distance) { O.etat = 'debout'; O.t = 0; Sound.fx('grogne'); G.shake = .25; vibrer(80); }
+    } else if (O.t > 1.1) { O.etat = 'garde'; O.t = 0; D.phase = 'jeu'; D.t = 0; Sound.play('boss'); }
+    return;
+  }
+  if (D.phase === 'jeu') {
+    D.duree += dt;
+    if (D.gT <= 0 && D.g !== 'garde') D.g = 'garde';
+    // Groloup: GAUCHE pour reculer (esquive), SAUTE / ESPACE pour frapper
+    if (D.g !== 'touche') {
+      if (inp.leftP && D.g !== 'esquive') {
+        // pendant que la patte est levée, l'esquive tient jusqu'à ce qu'elle soit passée
+        D.g = 'esquive'; D.gT = O.etat === 'leve' ? Math.max(.45, O.prep - O.t + .3) : .45; Sound.fx('saut');
+      } else if (tape && D.g !== 'esquive' && D.cd <= 0) {
+        const ouvert = O.etat === 'sonne', hx = O.x - 9, hy = gyAt(lev, O.x) - 20;
+        D.g = 'coup'; D.gT = .14; D.cd = .17; D.coups++; O.recul = .12;
+        D.val += ouvert ? COMBAT.poingOuvert : COMBAT.poing;
+        Sound.fx('paf'); vibrer(ouvert ? 30 : 12);
+        burst(hx, hy, ouvert ? 6 : 3, '#ffffff', ouvert ? 50 : 30);
+        if (ouvert) G.shake = .08;
+        // un petit mot à la fois (ils se chevauchaient quand on frappe vite)
+        if (D.popT <= 0 && (ouvert || Math.random() < .3)) {
+          D.popT = .35;
+          if (ouvert) pop(['Paf!', 'Pow!', 'Bing!', 'Tiens!'][(Math.random() * 4) | 0], hx, hy - 10, '#ffe060', 6, .6);
+          else pop('Paf!', hx, hy - 8, '#ffffff', 5, .5);
+        }
+      }
+    }
+    // l'ours: garde, lève la patte, frappe; sonné s'il a manqué son coup
+    if (O.etat === 'garde') {
+      D.val = Math.max(0, D.val - COMBAT.reprend * dt);
+      if (O.t > O.attente) { O.etat = 'leve'; O.t = 0; O.prep = Math.max(COMBAT.prepMin, COMBAT.prep0 - O.n * .05); Sound.fx('grogne'); }
+    } else if (O.etat === 'leve') {
+      if (O.t > O.prep) {
+        O.etat = 'frappe'; O.t = 0; O.n++; Sound.fx('vlan');
+        O.rate = D.g === 'esquive';
+        if (O.rate) { D.msg = 'Esquivé!'; D.msgT = .6; }
+        else {
+          D.blesse++; D.g = 'touche'; D.gT = .7; D.val = Math.max(0, D.val - COMBAT.blessure);
+          Sound.fx('aie'); G.shake = .3; vibrer(90);
+          pop('Ouch!', P.x - 12, P.y - 28, '#ff8a6a', 6, .8);
+          for (let k = 0; k < 5; k++) part('px', P.x, P.y - 24, -20 - Math.random() * 40, -20 - Math.random() * 40, .5, '#3d3232');
+        }
+      }
+    } else if (O.etat === 'frappe') {
+      if (O.t > .3) {
+        O.t = 0;
+        if (O.rate) O.etat = 'sonne';
+        else { O.etat = 'garde'; O.attente = Math.max(.8, 1.8 - O.n * .12) * (.75 + Math.random() * .5); }
+      }
+    } else if (O.etat === 'sonne') {
+      if (O.t > COMBAT.ouvert) { O.etat = 'garde'; O.t = 0; O.attente = Math.max(.8, 1.8 - O.n * .12) * (.75 + Math.random() * .5); }
+    }
+    if (D.val >= 1 || D.blesse >= COMBAT.chances) finirDefi();
+    return;
+  }
+  // fini: l'ours se sauve à quatre pattes, ou il mange les bleuets avant de repartir tranquille
+  if (O.etat === 'fuit') O.x += 150 * dt;
+  else if (O.etat === 'mange' && O.t > 1.3) { O.etat = 'repart'; O.t = 0; }
+  else if (O.etat === 'repart') O.x += 55 * dt;
+  if (O.etat === 'mange' && D.bleuets && Math.random() < .3) part('px', O.x - 10, gyAt(lev, O.x) - 3, (Math.random() - .5) * 30, -15 - Math.random() * 20, .4, '#3a46b8');
+  if (D.t > (O.etat === 'fuit' ? 2.0 : 3.0)) { G.defi = null; P.pose = null; P.inv = 1; pop('Repartons!', P.x, P.y - 36); }
+}
+function finirCombat(D, gagne) {
+  const O = D.ours; O.t = 0; D.ok = gagne;
+  if (gagne) {
+    O.etat = 'fuit'; D.g = 'victoire';
+    D.parfait = D.blesse === 0;
+    addAmour(D.parfait ? 3 : 2);
+    compter('ours', 10, 'dompteur'); badge('poidslourd');
+    if (G.partie) G.partie.ours = (G.partie.ours || 0) + 1;
+  } else {
+    O.etat = 'mange'; D.g = 'ko';
+    D.bleuets = G.pet > 0; G.pet = 0;
+  }
 }
 function updateDefi(dt) {
   const D = G.defi; D.t += dt; D.coupT = Math.max(0, D.coupT - dt); D.cd = Math.max(0, D.cd - dt);
   const tape = inp.jumpP || inp.okP;
+  if (D.type === 'combat') return updateCombat(D, dt, tape);
   if (D.phase === 'debut') {
     if (D.type === 'crev' && Math.random() < .6) part('px', P.x + 9, P.y - 3, 25 + Math.random() * 40, -10 - Math.random() * 30, .4, '#ffffff');
     if (D.t > (D.type === 'bois' ? 2.2 : 1.1)) { D.phase = 'jeu'; D.t = 0; if (D.type === 'bois') Sound.play('boss'); }
@@ -2894,7 +3086,8 @@ function drawDefiAvant(cx, cy) {
     rect(X, Y - 9, 3, 9, '#8a929c'); rect(X, Y - 9, 1, 9, '#c8d0d8'); rect(X - 1, Y - 1, 5, 1, '#3a3a44');
     rect(X + 1, Y - 14 + bas, 1, 5 - bas, '#c8d0d8'); rect(X - 1, Y - 15 + bas, 5, 1, '#d8342a');
     LN(g, X, Y - 2, X - 5, Y - 3, '#1a1a1a');
-  } else if (D.type === 'chaine' && D.phase !== 'fini') {
+  } else if (D.type === 'combat') drawOursCombat(cx, cy, D);
+  else if (D.type === 'chaine' && D.phase !== 'fini') {
     const pend = D.phase === 'debut' ? Math.min(1, D.t / .25) * 9 : (1 - D.val) * 9;
     g.save(); g.translate(Math.round(P.x - cx), Math.round(P.y - cy)); g.rotate(P.angle);
     for (let i = 0; i <= 12; i++) {
@@ -2904,6 +3097,29 @@ function drawDefiAvant(cx, cy) {
     g.restore();
   }
 }
+// l'ours du combat: à quatre pattes quand il arrive ou s'en va, debout pour se battre
+function drawOursCombat(cx, cy, D) {
+  const O = D.ours, X = Math.round(O.x - cx), Y = Math.round(gyAt(G.lev, O.x) - cy);
+  if (X < -40 || X > W + 40) return;
+  if (O.etat === 'arrive' || O.etat === 'fuit' || O.etat === 'repart' || O.etat === 'mange') {
+    const v = O.etat === 'fuit' ? 12 : O.etat === 'mange' ? 2 : 6;
+    spr(SPR.ours[((G.t * v) | 0) % 2], X - 11, Y - 13, O.etat !== 'arrive');
+    return;
+  }
+  const pose = O.etat === 'debout' ? (O.t > .25 ? 'debout' : 'garde') : O.etat;
+  const img = SPR.oursDebout[pose] || SPR.oursDebout.garde;
+  spr(img, X - 16 + (O.recul > 0 ? 2 : 0), Y - 37);
+  const tx = X - 4, ty = Y - 49;
+  if (O.etat === 'leve') {
+    const c = ((G.t * 8) | 0) % 2 ? '#ffb020' : '#ffe060';
+    rect(tx - 1, ty - 1, 4, 11, '#1c1430'); rect(tx, ty, 2, 6, c); rect(tx, ty + 7, 2, 2, c);
+  }
+  if (O.etat === 'sonne') for (let k = 0; k < 3; k++) {
+    const a = G.t * 6 + k * 2.1, sx = X - 3 + Math.round(Math.cos(a) * 7), sy = ty + 6 + Math.round(Math.sin(a) * 2), c = k % 2 ? '#ffffff' : '#ffe060';
+    rect(sx, sy - 1, 1, 3, c); rect(sx - 1, sy, 3, 1, c);
+  }
+  if (O.etat === 'frappe' && O.t < .15) for (let k = 0; k < 3; k++) LN(g, X - 12, Y - 32 + k * 3, X - 19, Y - 18 + k * 3, 'rgba(255,255,255,.7)');
+}
 // ---- défis: le panneau du mini-jeu ----
 function flecheDefi(x, y, dir, allume) {
   const c = allume ? '#ffe060' : '#5a4a7a';
@@ -2911,6 +3127,7 @@ function flecheDefi(x, y, dir, allume) {
 }
 function drawDefi() {
   const D = G.defi, bois = D.type === 'bois';
+  if (D.type === 'combat') { drawPanneauCombat(D); return; }
   const titres = { crev: 'CREVAISON!', chaine: 'Chaîne débarquée!', bois: 'COUP DE MAIN!' };
   panel(70, 40, 180, bois ? 54 : 48);
   txt(titres[D.type], 160, 45, D.type === 'chaine' ? 7 : 8, '#ffe060', 'center');
@@ -2950,6 +3167,36 @@ function drawDefi() {
   }
 }
 
+function drawPanneauCombat(D) {
+  const O = D.ours;
+  panel(70, 40, 180, 54);
+  txt(D.phase === 'debut' ? 'UN OURS!' : "COMBAT D'OURS!", 160, 45, 8, '#ffe060', 'center');
+  if (D.phase === 'debut') {
+    txt(O.etat === 'arrive' ? '...' : 'GRRRRR!', 160, 60, 6, '#ffffff', 'center');
+    if (O.etat !== 'arrive') txt('« Pas mes bleuets, toi! »', 160, 72, 5, '#ffffff', 'center');
+    return;
+  }
+  // le courage de l'ours, pis les trois chances de Groloup
+  rect(90, 59, 140, 9, '#ffffff'); rect(91, 60, 138, 7, '#1e1a3a');
+  rect(91, 60, Math.round(138 * Math.max(0, 1 - D.val)), 7, O.etat === 'sonne' ? '#ffb060' : '#a0764e');
+  for (let k = 1; k < 4; k++) rect(91 + Math.round(138 * k / 4), 60, 1, 7, 'rgba(0,0,0,.35)');
+  for (let i = 0; i < COMBAT.chances; i++) {
+    const hx = 148 + i * 9;
+    if (i < COMBAT.chances - D.blesse) spr(SPR.heart, hx, 81); else rect(hx + 1, 83, 5, 3, '#3a2a4a');
+  }
+  if (D.phase === 'jeu') {
+    const clign = ((G.t * 6) | 0) % 2;
+    if (D.msgT > 0) txt(D.msg, 160, 72, 6, '#b4ff9a', 'center');
+    else if (O.etat === 'leve') { if (clign) txt(touchMode ? 'ESQUIVE! ◀' : 'ESQUIVE! GAUCHE', 160, 72, 6, '#ffb060', 'center'); }
+    else if (O.etat === 'sonne') txt('Il est sonné: frappe!', 160, 72, 5, '#b4ff9a', 'center');
+    else if (((G.t * 4) | 0) % 2 || D.coups > 0) txt(touchMode ? 'SAUTE: poing · ◀: esquive' : 'ESPACE: poing · GAUCHE: esquive', 160, 72, 5, '#ffffff', 'center');
+  } else {
+    const msg = D.ok ? (D.parfait ? "Pas une égratignure! +3 amour" : "L'ours se sauve! +2 amour")
+      : D.bleuets ? "L'ours a gagné... pis tes bleuets." : "L'ours a gagné. Il repart content.";
+    txt(msg, 160, 72, 5, D.ok ? '#b4ff9a' : '#ffb0a0', 'center');
+  }
+}
+
 // Didi montre son humeur: bras croisés (indifférente), debout ou envoie la main, saute de joie (amoureuse)
 function poseDidi() {
   const A = G.arr, humeurNo = G.amour < 25 ? 0 : G.amour < 55 ? 1 : G.amour < 85 ? 2 : 3;
@@ -2976,6 +3223,10 @@ function drawPlayer(cx, cy) {
     // Groloup a accoté son bicycle pour fendre du bois
     spr(SPR.velo, Math.round(P.x - cx) - 42, Math.round(gyAt(G.lev, P.x - 26) - cy) - 36);
     img = SPR.bucheron[G.defi && !G.defi.haut ? 1 : 0];
+  } else if (P.pose === 'boxe') {
+    // Groloup a accoté son bicycle pour se battre à poings nus
+    spr(SPR.velo, Math.round(P.x - cx) - 42, Math.round(gyAt(G.lev, P.x - 26) - cy) - 36);
+    img = SPR.boxeur[(G.defi && G.defi.g) || 'garde'];
   } else if (P.pose === 'debout') img = SPR.stand;
   else if (P.walking) img = SPR.walk[(P.phase | 0) % 6];
   else if (G.lev.down) img = SPR.happy[(P.phase | 0) % 8];
@@ -3022,6 +3273,8 @@ function cibleZoom() {
   const lev = G.lev;
   if (!lev || !ZOOM_ETATS[G.state] || lev.didiX == null || lev.didiX < 0) return { z: 1, k: 0, hx: P.x, sol: 128 };
   // crevaison: gros plan sur Groloup pis sa pompe, sous le panneau du mini-jeu
+  // (l'ours debout est grand: un peu moins de zoom, le chemin plus bas, pour voir sa patte levée sous le panneau)
+  if (G.defi && G.state === 'monte' && G.defi.type === 'combat') return { z: 1.45, k: 1, hx: P.x + 12, sol: 170 };
   if (G.defi && G.state === 'monte') return { z: 1.8, k: 1, hx: P.x + (G.defi.type === 'bois' ? 24 : 8), sol: 160 };
   const maisons = [lev.homeX - 8, lev.didiX - 4];
   const hx = Math.abs(P.x - maisons[0]) < Math.abs(P.x - maisons[1]) ? maisons[0] : maisons[1];
@@ -3261,6 +3514,7 @@ function startArrival() {
     const d = st.defi;
     if (d.type === 'crev') ex = tirer('crevaison', DIALOGUES.crevaison);
     else if (d.type === 'chaine') ex = tirer('chaine', DIALOGUES.chaine);
+    else if (d.type === 'combat') ex = d.ok ? tirer('combatOk', DIALOGUES.combat.ok) : tirer('combatRate', DIALOGUES.combat.rate);
     else ex = d.ok ? tirer('boisOk', DIALOGUES.bois.ok) : tirer('boisRate', DIALOGUES.bois.rate);
   }
   else if (st.plantes >= 3) {
@@ -3458,6 +3712,7 @@ function updateTitle(dt) {
       chargerPaquets(); G.pet = G.save.pet || 0; G.vus = G.save.vus || { chanson: !!G.save.chanson }; G.partie = Object.assign({ plantes: 0, temps: 0, par: 0, coeurs: 0, ours: 0, sansFaute: 0, wheelie: 0 }, G.save.partie || {});
       if (G.partie.policeVisite == null) { G.partie.policeVisite = planPolice(G.visite); G.partie.policeVue = !!G.partie.police; }
       if (!G.partie.defis) { G.partie.defis = planDefis(G.visite); if (G.partie.crevFaite) G.partie.defis.crev = -1; }
+      else ajouterDefis(G.partie.defis, G.visite);
       G.oui = false; suivi('reprise', G.visite, { amour: Math.floor(G.amour) }); startVisit();
     } else {
       G.visite = 1; G.amour = 0; G.totalFleurs = 0; chargerPaquets(); G.pet = 0; G.oui = false; G.vus = {}; G.partie = { plantes: 0, temps: 0, par: 0, coeurs: 0, ours: 0, sansFaute: 0, wheelie: 0, defis: planDefis(2), policeVisite: planPolice(1), policeVue: false, rang: tirerRang() };
@@ -4381,7 +4636,7 @@ function loop(now) {
   } catch (err) { console.error(err); }
   inp.jumpP = inp.toolP = inp.boostP = inp.okP = inp.upP = inp.downP = inp.leftP = inp.rightP = false; inp.tap = null;
   // boutons tactiles: seulement quand ils servent (pendant les répliques pis les cartes, on touche l'écran pour continuer)
-  const vis = playing() ? (G.defi ? (G.defi.type === 'chaine' ? 'LR' : 'J') : 'LRJTB') : G.state === 'finale' ? 'TB' : '';
+  const vis = playing() ? (G.defi ? (G.defi.type === 'chaine' ? 'LR' : G.defi.type === 'combat' ? 'LJ' : 'J') : 'LRJTB') : G.state === 'finale' ? 'TB' : '';
   if (vis !== lastVis) { lastVis = vis; for (const id of ['L', 'R', 'J', 'T', 'B']) $('b' + id).style.display = vis.includes(id) ? '' : 'none'; }
   const rdy = G.pet >= PET.cout; if (rdy !== lastReady) { lastReady = rdy; $('bB').classList.toggle('ready', rdy); }
   requestAnimationFrame(loop);
@@ -4404,6 +4659,7 @@ const BADGES = [
   { id: 'sansfaute', nom: 'Sans faute', desc: 'Une montée sans te planter', ic: 'heart' },
   { id: 'jardinier', nom: 'Jardinier', desc: '100 fleurs dans une partie', ic: 'fleur' },
   { id: 'dompteur', nom: "Dompteur d'ours", desc: 'Chasser 10 ours', ic: 'ours' },
+  { id: 'poidslourd', nom: 'Poids lourd', desc: 'Battre un ours à poings nus', ic: 'oursDebout' },
   { id: 'ventdos', nom: 'Vent dans le dos', desc: 'Utiliser 10 boosts', ic: 'vent' },
   { id: 'bleuetiere', nom: 'Bleuetière', desc: 'Remplir la jauge de vent', ic: 'bleuet' },
   { id: 'rodeo', nom: 'Rodéo', desc: 'Rebondir sur une vache', ic: 'vache' },
@@ -4420,7 +4676,7 @@ G.badges = load('gd_badges', {}) || {};
 G.compteurs = load('gd_compteurs', {}) || {};
 
 function iconeBadge(ic) {
-  const m = { wheelie: SPR.happy[0], fleur: SPR.fleurs[0], ours: SPR.ours[0], vache: SPR.vache[0], tracteur: SPR.tracteur[0], mouffette: SPR.mouffette[0], tandem: SPR.tandem[0] };
+  const m = { wheelie: SPR.happy[0], fleur: SPR.fleurs[0], ours: SPR.ours[0], oursDebout: SPR.oursDebout.garde, vache: SPR.vache[0], tracteur: SPR.tracteur[0], mouffette: SPR.mouffette[0], tandem: SPR.tandem[0] };
   return m[ic] || SPR[ic];
 }
 function badge(id) {
