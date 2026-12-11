@@ -245,7 +245,7 @@ const DIALOGUES = {
     [['Didi', "T'es arrivé vite!"], ['Groloup', "J'ai pas freiné une fois!"], ['Didi', "Tes freins marchent-tu?"], ['Groloup', "...On va le savoir en redescendant."]],
     [['Didi', "Wow! T'as volé jusqu'ici?"], ['Groloup', "Presque! J'ai touché le chemin juste deux ou trois fois."]],
     [['Didi', "Déjà là? J'avais pas fini de me peigner!"], ['Groloup', "Moi non plus! On est quittes."]],
-    [['Didi', "Le facteur est moins vite que toi!"], ['Groloup', "Le facteur vient pas voir la plus belle du rang!"]],
+    [['Didi', "Le facteur est moins vite que toi!"], ['Groloup', "Le facteur, lui, il arrête à toutes les boîtes."]],
   ],
   grosBouquet: [
     [['Groloup', "Tiens, Didi. C'est pour toi."], ['Didi', "Tout un bouquet! As-tu cueilli tout le rang?"], ['Groloup', "Juste le côté droit. Le gauche, c'est pour la prochaine fois."]],
@@ -263,9 +263,9 @@ const DIALOGUES = {
     [['Didi', "Il en manque dans ton bouquet. T'en as donné aux vaches?"], ['Groloup', "Juste une. Elle me regardait."]],
     [['Didi', "Je vais en faire sécher une dans mon missel."], ['Groloup', "Comme ça, tu vas penser à moi à la messe!"], ['Didi', "Je suis censée penser à d'autre chose, à la messe."]],
     { l: [['Didi', "Encore des fleurs? Tu me gâtes!"], ['Groloup', "Le champ commence à avoir l'air d'un chemin, par exemple."]], si: 'encore' },
-    [['Groloup', "Des belles fleurs pour une belle créature!"], ['Didi', "Arrête, tu me fais rougir!"]],
+    [['Groloup', "Des belles fleurs pour une belle créature!"], ['Didi', "Créature! Tu parles comme le curé."], ['Groloup', "Le curé t'apporte des fleurs?"]],
     [['Didi', "Wow! Sont belles, ces fleurs-là!"], ['Groloup', "Oui, ce sont des jacinthes."], ['Didi', "Jacinthe? C'est un beau nom!"]],
-    [['Didi', "Des pissenlits?"], ['Groloup', "Des petits soleils! Ils poussent juste pour toi."]],
+    [['Didi', "Des pissenlits?"], ['Groloup', "Des petits soleils!"], ['Didi', "Mon père appelle ça de la mauvaise herbe."], ['Groloup', "Ton père a pas l'oeil."]],
   ],
   pasDeFleurs: [
     [['Didi', "Pas de fleurs {auj}?"], ['Groloup', "J'en avais un gros bouquet!"], ['Didi', "Il est où?"], ['Groloup', "...Il ventait."]],
@@ -295,7 +295,7 @@ const DIALOGUES = {
       [['Didi', "J'aime ça quand tu passes."], ['Groloup', "Pis quand je reste?"], ['Didi', "Pousse pas ta chance."]],
       [['Didi', "T'es pas comme les autres gars du rang."], ['Groloup', "Les autres ont pas un beau bicycle rouge!"]],
       [['Didi', "Reviens quand tu veux... ben, pas trop tard."], ['Groloup', "Promis! Avant que les poules se couchent."]],
-      [['Didi', "Des fois, je pense qu'il te manque des bardeaux, toi."], ['Groloup', "Peut-être, mais il me reste un gros coeur!"]],
+      [['Didi', "Des fois, je pense qu'il te manque des bardeaux, toi."], ['Groloup', "Peut-être. Mais il mouille pas encore en dedans!"]],
     ],
     [
       [['Didi', "T'es pas mal fin, toi..."], ['Groloup', "Pas mal fin, ou ben pas mal, pis fin?"], ['Didi', "Va-t'en avant que je change d'idée."]],
@@ -303,7 +303,7 @@ const DIALOGUES = {
       [['Didi', "La prochaine fois, on va marcher jusqu'au bout du rang?"], ['Groloup', "Avec plaisir! Je vais même laisser mon bicycle."]],
       [['Didi', "Je pense souvent à toi, tu sais."], ['Groloup', "Moi aussi! Surtout dans les descentes. Dans les côtes, je pense à respirer."]],
       [['Didi', "Fais attention à toi dans la côte!"], ['Groloup', "Promis! Je vais éviter les ours."], ['Didi', "Pis les arbres, pis les vaches, pis le ruisseau."], ['Groloup', "...Je vais marcher."]],
-      [['Didi', "Mon coeur fait des petits sauts quand t'arrives."], ['Groloup', "Le mien fait des wheelies!"]],
+      [['Didi', "Mon coeur fait des petits sauts quand t'arrives."], ['Groloup', "Le mien aussi. Mais lui, c'est la côte."]],
     ],
     [
       [['Didi', "Groloup... t'es le plus fin du rang 14."], ['Groloup', "On est trois gars dans le rang."], ['Didi', "Ça compte pareil."]],
@@ -399,7 +399,7 @@ const REMARQUES = {
   vent: [
     ["T'as les cheveux tout mêlés!", "Le vent m'a peigné à sa manière."],
     ["Le vent t'a pas trop poussé par en arrière?", "Trois coups de pédale en avant, deux en arrière!"],
-    ["T'as les joues rouges comme des pommes!", "C'est le vent... pis un peu toi."],
+    ["T'as les joues rouges comme des pommes!", "C'est le vent... pis la côte... pis encore le vent."],
   ],
   chaleur: [
     ["T'es rouge comme une tomate! Veux-tu de la limonade?", "Oui! Dans une chaudière, si t'as ça."],
@@ -408,7 +408,7 @@ const REMARQUES = {
   ],
   pluie: [
     ["T'es trempé! Je vais te chercher une serviette.", "Merci! Mes bas font flouc flouc."],
-    ["T'as pédalé sous la pluie pour moi?", "J'aurais nagé, s'il avait fallu!"],
+    ["T'as pédalé sous la pluie pour moi?", "Pour toi. Pis parce que j'étais déjà rendu à moitié."],
     ["Enlève tes souliers avant d'entrer!", "Mes souliers sont rendus des chaloupes!"],
     ["T'aurais dû mettre tes bottes à tuyau!", "Je les gardais propres pour venir te voir!"],
   ],
@@ -429,7 +429,7 @@ const REMARQUES = {
   ],
   fleurs: [
     ["Les champs sont pleins de fleurs {auj}!", "J'en ai laissé une couple. Les abeilles me regardaient de travers."],
-    ["Ça sent bon jusqu'ici, avec toutes ces fleurs-là!", "Le rang 14 s'est mis beau pour toi."],
+    ["Ça sent bon jusqu'ici, avec toutes ces fleurs-là!", "Profites-en. Moi, je sens la côte."],
   ],
   pommes: [
     ["Tu sens la tarte aux pommes!", "Mon déjeuner préféré!"],
@@ -446,8 +446,8 @@ const REMARQUES = {
 };
 
 const TAGLINES = ["Groloup enfourche son bicycle...", "Peigné, parfumé, prêt à pédaler!", "Didi l'attend. Peut-être.",
-  "Le rang 14 a jamais été aussi à pic!", "Allez Groloup, l'amour se mérite!", "Il a mis sa plus belle chemise. La seule, en fait.",
-  "Les mollets sont prêts, le coeur aussi!", "Les vaches du rang ont gagé sur lui.", "Il a gonflé ses pneus... pis son courage!",
+  "Le rang 14 a jamais été aussi à pic!", "Allez Groloup, la côte se montera pas toute seule!", "Il a mis sa plus belle chemise. La seule, en fait.",
+  "Les mollets sont prêts. Le reste suivra.", "Les vaches du rang ont gagé sur lui.", "Il a gonflé ses pneus... pis son courage!",
   "Direction: chez Didi!", "Il siffle en partant. Il va moins siffler dans la côte."];
 
 // Pioche sans remise: chaque paquet est mélangé, puis vidé avant d'être remélangé
@@ -3641,7 +3641,7 @@ function drawRetour() {
   drawWorld(); drawHUD();
   drawCard(G.oui
     ? [['Elle a dit OUI!', 10, '#ff8aa8'], ['Groloup redescend le rang 14 en criant de joie!', 5, '#ffffff']]
-    : [['Le retour', 10, '#ffffff'], ['Groloup redescend le coeur léger. Attrape les coeurs!', 5, '#ffd0dc'],
+    : [['Le retour', 10, '#ffffff'], ['Ça descend tout seul. Attrape les coeurs!', 5, '#ffd0dc'],
       ['Vent + flèche arrière = wheelie!', 4.5, '#d8ccff']], null, true);
 }
 function drawBilan() {
@@ -4115,7 +4115,7 @@ const INTERMEDES = {
     [['Groloup', "J'ai compté les étoiles pour toi."], ['Didi', "Y en a combien?"], ['Groloup', "...Plusieurs."]],
     [['Didi', "Veux-tu chanter avec moi?"], ['Groloup', "Je chante comme une corneille..."], ['Didi', "Les corneilles aussi ont le droit de chanter!"]],
     { l: CHANSON_DIDI, min: 35 },
-    [['Groloup', "Regarde, une étoile filante!"], ['Didi', "As-tu fait un voeu?"], ['Groloup', "Oui... pis je pense qu'il est assis à côté de moi."]],
+    [['Groloup', "Regarde, une étoile filante!"], ['Didi', "As-tu fait un voeu?"], ['Groloup', "Oui. Que la côte soit moins à pic demain."], ['Didi', "C'est tout?"], ['Groloup', "Le reste, je le dis pas, ça se réaliserait pas."]],
   ] },
   portrait: { titre: 'Le portrait', scenes: [
     [['Didi', "Bouge pas! Je fais ton portrait."], ['Groloup', "...Ça achève? Ça fait une heure, j'ai une crampe."], ['Didi', "Voilà! T'aimes ça?"], ['Groloup', "Wow... j'ai l'air d'un vrai monsieur!"]],
@@ -4149,7 +4149,7 @@ const INTERMEDES = {
   lac: { titre: 'Au bord du lac', scenes: [
     { l: SPECIAL.saucette, min: 55 },
     [['Groloup', "Regarde! Je fais des ricochets!"], ['Didi', "Un... deux... plouf!"], ['Groloup', "Le lac était pas prêt."]],
-    [['Didi', "Le lac est calme à soir."], ['Groloup', "Comme moi quand t'es là... ben, presque."]],
+    [['Didi', "Le lac est calme à soir."], ['Groloup', "C'est parce que j'ai pas encore sauté dedans."]],
     [['Didi', "Regarde le soleil qui se couche sur le lac."], ['Groloup', "Il est beau... mais pas autant que toi."], ['Didi', "Tu dis ça au soleil ou à moi?"], ['Groloup', "À toi! Lui, il m'écoute pas."]],
   ] },
 };
