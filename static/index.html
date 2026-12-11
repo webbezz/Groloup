@@ -69,16 +69,17 @@ const CONFIG = {
   credit: "Une idée originale d'Etienne (pas Sab)",
 };
 
-// Jauge d'amour (0 à 100). Une partie typique = 6-7 visites.
+// Jauge d'amour (0 à 100). Une partie typique = 3-4 visites.
 const AMOUR = {
-  trajet: 8,        // gagné progressivement en montant la côte
-  fleurs: 4,        // pour TOUTES les fleurs du trajet (chaque fleur vaut sa part: un trajet plus long ne donne pas plus d'amour)
+  trajet: 12,       // gagné progressivement en montant la côte
+  fleurs: 6,        // pour TOUTES les fleurs du trajet (chaque fleur vaut sa part: un trajet plus long ne donne pas plus d'amour)
   plante: -1,       // chaque fois qu'il se plante
   plouf: -1.5,      // tombé dans le ruisseau
   retardParSec: .12,// Didi s'impatiente après le temps normal
   retardMax: 3,     // ...mais elle finit par arrêter de compter
   nid: -.5,         // nid-de-poule
-  coeurs: 3,        // pour TOUS les coeurs de la descente (chaque coeur vaut sa part)
+  coeur: 3,         // le coeur bonus de la montée
+  coeurs: 28,       // pour TOUS les coeurs de la descente (chaque coeur vaut sa part)
   demande: 95,      // seuil pour la grande demande
 };
 // Jauge de pet (boost): les bleuets la remplissent, elle se garde d'une visite à l'autre
@@ -90,7 +91,7 @@ const SAISON_NOM = { printemps: 'Printemps', ete: 'Été', automne: 'Automne', n
 function paramsVisite(n) {
   const d = Math.min(1, (n - 1) / 6);
   return {
-    L: Math.round((2300 + d * 1500) * 1.1 * 1.15 * 1.12), minS: .05 + d * .06, maxS: .15 + d * .13,
+    L: Math.round((2300 + d * 1500) * 1.0625), minS: .05 + d * .06, maxS: .15 + d * .13,
     ruisseaux: n < 2 ? 0 : n < 5 ? 1 : 2,
     poids: {
       roche: 3, nid: 3, boue: 2, ours: 1 + d * 3, oiseau: 3 + d * 1.5, chien: 1 + d * 1.5, vache: .6 + d * .4, tracteur: n < 2 ? 0 : .8,
@@ -2119,7 +2120,7 @@ function updateEnemies(dt) {
 // (pas nécessairement le premier), une auto de police sort en arrière, gyrophare allumé, pis le suit un bon moment.
 // Aucune conséquence: elle décroche quand il ralentit, ou d'elle-même après une quinzaine de secondes.
 const POLICE_MOTS = ['Wô, le jeune!', 'Moins vite!', 'Roues à terre!', 'Tasse-toi!', 'Pas si vite!', 'Wô les moteurs!'];
-function planPolice(debut) { return Math.random() < .7 ? debut + ((Math.random() * 5) | 0) : 0; }   // numéro de visite, 0 = pas cette partie
+function planPolice(debut) { return Math.random() < .7 ? debut + ((Math.random() * 3) | 0) : 0; }   // numéro de visite, 0 = pas cette partie
 function preparerPolice() {
   const p = G.partie;
   const due = p && p.policeVisite && p.policeVisite <= G.visite && !p.policeVue;
@@ -2179,7 +2180,7 @@ function updateFoudre(dt) {
 const DEFIS = ['crev', 'chaine', 'bois', 'combat'];
 function planDefis(debut) {
   const libres = [];
-  for (let v = Math.max(2, debut); v <= Math.max(7, debut + 4); v++) libres.push(v);
+  for (let v = Math.max(2, debut); v <= Math.max(4, debut + 2); v++) libres.push(v);
   const p = {};
   for (const d of DEFIS) p[d] = Math.random() < .75 && libres.length ? libres.splice((Math.random() * libres.length) | 0, 1)[0] : 0;
   return p;   // numéro de visite, 0 = pas cette partie, -1 = déjà fait
@@ -2189,7 +2190,7 @@ function ajouterDefis(p, debut) {
   for (const d of DEFIS) {
     if (p[d] != null) continue;
     const pris = Object.values(p), libres = [];
-    for (let v = Math.max(2, debut); v <= Math.max(7, debut + 4); v++) if (!pris.includes(v)) libres.push(v);
+    for (let v = Math.max(2, debut); v <= Math.max(4, debut + 2); v++) if (!pris.includes(v)) libres.push(v);
     p[d] = Math.random() < .75 && libres.length ? libres[(Math.random() * libres.length) | 0] : 0;
   }
 }
@@ -2416,7 +2417,7 @@ function updateItems(dt) {
         P.stamina = Math.min(1, P.stamina + .45); if (P.stamina >= .4) P.walking = false;
         Sound.fx('pomme'); pop('Miam!', it.x, it.y - 8, '#ffd0d0'); break;
       case 'coeur':
-        addAmour(1, it.x, it.y - 10, '+1 amour'); Sound.fx('coeur'); burst(it.x, it.y, 8, '#ff4d6d', 50); break;
+        addAmour(AMOUR.coeur, it.x, it.y - 10, '+' + AMOUR.coeur + ' amour'); Sound.fx('coeur'); burst(it.x, it.y, 8, '#ff4d6d', 50); break;
       case 'bleuet':
         G.pet = Math.min(100, G.pet + PET.bleuet); Sound.fx('bleuet');
         burst(it.x, it.y, 4, '#9aa8ff', 30);
@@ -3459,7 +3460,7 @@ function startVisit() {
   G.seed = (Math.random() * 1e9) | 0;
   G.event = G.visite === 1 ? piocher('evenements', EVENEMENTS, e => e.id === 'calme') : piocher('evenements', EVENEMENTS, e => !e.saisons || e.saisons.includes(G.saison));
   // un joueur qui va bien (amour en avance) voit les événements rares: arbres qui tombent, plus d'éclairs
-  G.bon = G.visite >= 3 && G.amour >= (G.visite - 1) * 15;
+  G.bon = G.visite >= 3 && G.amour >= (G.visite - 1) * 24;
   if (G.partie && !G.partie.rang) G.partie.rang = tirerRang();   // l'ordre des bâtiments du rang: tiré une fois, gardé toute la partie
   G.up = buildUp(G.visite, G.seed, G.event, G.saison === 'nuit', G.bon, G.partie && G.partie.rang);
   setLevel(G.up);
@@ -3787,7 +3788,7 @@ let fin = null;
 function startFinale() {
   suivi('finale', G.visite);
   store('groloup_didi', null);
-  badge('oui'); if (G.visite <= 5) badge('coupdefoudre');
+  badge('oui'); if (G.visite <= 3) badge('coupdefoudre');
   G.finEtape = null; G.monScore = null;
   fin = { scene: (() => { const [c, x] = mkCanvas(160, 90); return { c, x }; })(), flat: null,
     off: { foyer: 0, pin: 0 }, offCur: { foyer: 0, pin: 0 }, puffs: [], msgs: [], reac: 0, vite: 0, yeux: { foyer: 0, pin: 0 }, voile: { foyer: 0, pin: 0 }, petales: [], flash: 0, clics: 0, chien: null };
@@ -4048,7 +4049,7 @@ function pagesAide() {
       ['heartBig', "Gagne le coeur de Didi! Quand la jauge d'amour atteint 95 %, Groloup fait la grande demande."],
       ['fleurs', "L'amour monte en avançant dans la côte pis en cueillant des fleurs."],
       ['oiseau', "Il baisse quand tu te plantes (ours, oiseaux, chiens, mouffettes, arbres qui tombent, éclairs, nids-de-poule, ruisseau) ou si tu traînes trop."],
-      ['heart', "Au retour, c'est la descente sans danger: attrape les coeurs pour un petit bonus."],
+      ['heart', "Au retour, c'est la descente sans danger: attrape les coeurs, ça fait monter l'amour pour vrai!"],
     ] },
     { titre: 'Souffle, pommes et boost', lignes: [
       ['pomme', "La côte fatigue! À bout de souffle, Groloup pousse son bicycle. Les pommes pis les boîtes aux lettres redonnent du souffle."],
@@ -4667,7 +4668,7 @@ const BADGES = [
   { id: 'parfum', nom: 'Parfum spécial', desc: 'Arrosé par une mouffette', ic: 'mouffette' },
   { id: 'baignade', nom: 'Baignade surprise', desc: 'Tomber dans le ruisseau', ic: 'sueur' },
   { id: 'photobombe', nom: 'Photobombe', desc: 'Du vent sur une photo de noces', ic: 'marie' },
-  { id: 'coupdefoudre', nom: 'Coup de foudre', desc: 'Didi conquise en 5 visites', ic: 'heartBig' },
+  { id: 'coupdefoudre', nom: 'Coup de foudre', desc: 'Didi conquise en 3 visites', ic: 'heartBig' },
   { id: 'wheelie', nom: 'Roi du wheelie', desc: 'Un wheelie de 3 secondes', ic: 'wheelie' },
   { id: 'oui', nom: 'Oui, je le veux!', desc: 'Finir le jeu', ic: 'bouquet' },
   { id: 'fringant', nom: 'Toujours fringant', desc: 'Sonner 5 fois en tandem', ic: 'tandem' },
