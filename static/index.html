@@ -3369,6 +3369,8 @@ const SOL_Y = new Float32Array(W * K + 1);
 function drawGround(cx, cy) {
   const lev = G.lev, pal = G.pal, u = 1 / K, N = W * K, ys = SOL_Y;
   const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  // les grains sont ramassés par couleur, pis dessinés d'un coup: bien plus léger pour les vieux téléphones
+  const GR = new Map(), Q = (x, y, w, h, col) => { let l = GR.get(col); if (!l) GR.set(col, l = []); l.push(x, y, w, h); };
   // La hauteur du chemin, colonne fine par colonne fine: la pente monte par demi-points. Le sol n'est jamais plus bas
   // que là où les bâtiments et les personnages sont posés (round(gy)): rien ne flotte, au pire ça s'enfonce d'un point fin.
   // Au-dessus d'un ruisseau: NaN (ces colonnes-là sont dessinées à part, plus bas).
@@ -3407,16 +3409,16 @@ function drawGround(cx, cy) {
     if (gyS === gyS) {
       // les grains: cailloux du chemin, mottes et pierres dans la terre, brins d'herbe au bord
       const h = hsh(Math.round(wx * K) + 7919 * (n & 1));
-      if (h % 6 === 0) R(sx, gyS + 5.5 + ((h >>> 8) % 4) * u, u, u, pal.dirtDD);
-      if (h % 3 === 0) R(sx, gyS + 7.5 - ((h >>> 6) % 4) * u, u, 1.5, pal.fosse);   // l'herbe du talus mord sur l'accotement
-      if (h % 4 === 1) R(sx, gyS + 8 + ((h >>> 7) % 9) * u, u, 1, pal.grass);
-      if (h % 5 === 2) R(sx, gyS + 13 - ((h >>> 9) % 4) * u, u, 1, pal.fosseD);
-      if (h % 3 === 1) R(sx, gyS + 17.5 - ((h >>> 5) % 5) * u, u, 1.5, pal.preD);   // le bord du champ
-      if (h % 4 === 3) R(sx, gyS + 20 + ((h >>> 8) % 70) * u, u, 1.5, pal.preL);
-      if (h % 5 === 4) R(sx, gyS + 21 + ((h >>> 10) % 80) * u, u, 1, pal.preD);
-      if (h % 5 === 0) R(sx, gyS + 1 + ((h >>> 4) % 8) * u, u, u, pal.roadD);
-      if (h % 6 === 1) R(sx, gyS + 1 + ((h >>> 5) % 7) * u, u, u, pal.roadL);
-      if (h % 13 === 0) R(sx, gyS - ((h >>> 3) & 1 ? 1 : u), u, 1, pal.grass);
+      if (h % 6 === 0) Q(sx, gyS + 5.5 + ((h >>> 8) % 4) * u, u, u, pal.dirtDD);
+      if (h % 3 === 0) Q(sx, gyS + 7.5 - ((h >>> 6) % 4) * u, u, 1.5, pal.fosse);   // l'herbe du talus mord sur l'accotement
+      if (h % 4 === 1) Q(sx, gyS + 8 + ((h >>> 7) % 9) * u, u, 1, pal.grass);
+      if (h % 5 === 2) Q(sx, gyS + 13 - ((h >>> 9) % 4) * u, u, 1, pal.fosseD);
+      if (h % 3 === 1) Q(sx, gyS + 17.5 - ((h >>> 5) % 5) * u, u, 1.5, pal.preD);   // le bord du champ
+      if (h % 8 === 3) Q(sx, gyS + 20 + ((h >>> 8) % 30) * u, u, 1.5, pal.preL);
+      if (h % 10 === 4) Q(sx, gyS + 21 + ((h >>> 10) % 30) * u, u, 1, pal.preD);
+      if (h % 5 === 0) Q(sx, gyS + 1 + ((h >>> 4) % 8) * u, u, u, pal.roadD);
+      if (h % 6 === 1) Q(sx, gyS + 1 + ((h >>> 5) % 7) * u, u, u, pal.roadL);
+      if (h % 13 === 0) Q(sx, gyS - ((h >>> 3) & 1 ? 1 : u), u, 1, pal.grass);
       continue;
     }
     // un ruisseau: les berges, l'eau, le pont (ou son trou)
@@ -3445,6 +3447,7 @@ function drawGround(cx, cy) {
       if (q < 3 || len - q < 4 || (Math.floor(q) % 30 === 0)) R(sx, yy + 2, u, bank, '#6a4a28');
     } else if (Math.floor(wx) === c.g0 || Math.floor(wx) === c.g1 - 1) R(sx, yy + 1, u, 3, '#9a7448');
   }
+  for (const [col, l] of GR) { g.fillStyle = col; for (let i = 0; i < l.length; i += 4) g.fillRect(l[i], l[i + 1], l[i + 2], l[i + 3]); }
   drawPremierPlan(cx, cy, eaux);
   for (const z of lev.zones) {
     if (z.x1 < cx || z.x0 > cx + W) continue;
@@ -3470,13 +3473,16 @@ function drawPremierPlan(cx, cy, eaux) {
   for (let i = i0; i < i1; i++) {
     const a = i * P0, b = a + P0; if (mouille(a, 5) || mouille(b, 5)) continue;
     const ya = sol(a), yb = sol(b);
-    for (let k = 0; k < P0; k += .5) { const t = k / P0, y = lerp(ya, yb, t) + 3 * t * (1 - t); g.fillRect(fi(a + k - cx), fi(y + 18.5), .5, .5); g.fillRect(fi(a + k - cx), fi(y + 23), .5, .5); }
+    for (const dy of [18.5, 23]) for (let k = 0, k0 = 0, y0 = null; k <= P0; k += .5) { const t = k / P0, y = k < P0 ? fi(lerp(ya, yb, t) + 3 * t * (1 - t) + dy) : NaN; if (y !== y0) { if (y0 !== null) g.fillRect(fi(a + k0 - cx), y0, k - k0, .5); k0 = k; y0 = y; } }
   }
   for (let i = i0; i <= i1; i++) if (!mouille(i * P0, 5)) spr(bg.pieu, i * P0 - cx - 1.5, sol(i * P0) + 30 - 15 + (hsh(i) & 1) * .5);
-  // le foin, de plus en plus proche
-  pas(9, (x, h) => { if (!mouille(x, -6)) spr(bg.touffes[h % 4], x - cx - 6, sol(x) + 36 + h % 5 - 14, h & 8); });
-  pas(7, (x, h) => { if (!mouille(x, -3)) spr(bg.touffes[(h >> 2) % 4], x - cx - 6, sol(x) + 47 + h % 6 - 14, h & 16); });
-  pas(6, (x, h) => { if (!mouille(x, 0)) spr(bg.touffes[(h >> 1) % 4], x - cx - 6, sol(x) + 59 + h % 7 - 14, h & 4); });
+  // le foin, de plus en plus proche: des bouquets de 18 points, montés d'avance (trois fois moins de dessins par image)
+  if (!bg.foins) bg.foins = [[9, 5, 0, 3], [6, 6, 2, 4], [6, 7, 1, 2]].map(([p, saut, dec, bit]) => [0, 1, 2, 3, 4, 5].map(v => {
+    const [c, x] = mkCanvas(34, 22);
+    for (let k = 0; k * p < 18; k++) { const h = hsh(v * 97 + k * 31 + p * 7) >>> 5; x.save(); x.translate(4 + k * p + h % p, h % saut); if (h >> bit & 1) { x.translate(12, 0); x.scale(-1, 1); } blit(x, bg.touffes[(h >> dec) % 4], 0, 0); x.restore(); }
+    return c;
+  }));
+  [[36, -6], [47, -3], [59, 0]].forEach(([dy, m], r) => pas(18, (x, h, i) => { const X = i * 18 + r * 5; if (!mouille(X + 2, m) && !mouille(X + 16, m)) spr(bg.foins[r][(h + r) % 6], X - cx - 10, sol(X + 9) + dy - 14); }));
 }
 function drawEntities(cx, cy) {
   const lev = G.lev;
