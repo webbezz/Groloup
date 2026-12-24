@@ -2750,6 +2750,7 @@ function teintesMonde() {
   return t;
 }
 function sprPenche(img, x, y, a, ox, oy, flip) {
+  if (!img) return;   // une image manquante bloquerait la file (pis tout le texte) pour de bon
   let z = 1;
   if (TXT_ZOOM) { const Z = TXT_ZOOM; x = Z.tx + (x - Z.ax) * Z.z; y = Z.ty + (y - Z.ay) * Z.z; z = Z.z; }
   SQ.push({ img, x, y, z, a, flip: !!flip, ox, oy, teintes: teintesMonde() });
@@ -5269,7 +5270,8 @@ function render() {
 
 let last = performance.now(), lastReady = null, lastVis = null;
 function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; G.dtFrame = dt;
+  const dt = clamp((now - last) / 1000, 0, .05); last = now;   // jamais négatif: au chargement, la première image peut être datée d'avant « last »
+  G.dtFrame = dt;
   try {
     pollPad();
     if (!G.paused) { G.t += dt; G.stateT += dt; update(dt); }
