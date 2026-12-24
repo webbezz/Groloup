@@ -236,7 +236,7 @@ const DIALOGUES = {
     [['Didi', "J'ai eu le temps de lire tout le journal!"], ['Groloup', "Pis? Y avait-tu des nouvelles du rang 14?"]],
     [['Didi', "J'ai eu le temps de tricoter une mitaine!"], ['Groloup', "La prochaine fois, j'arrive avant que tu finisses l'autre!"]],
     [['Didi', "Le souper est froid."], ['Groloup', "J'aime ça, froid!"], ['Didi', "C'était de la soupe."]],
-    [['Didi', "C'est asteur que t'arrives?"], ['Groloup', "Mieux vaut tard que jamais!"]],
+    [['Didi', "C'est astheure que t'arrives?"], ['Groloup', "Mieux vaut tard que jamais!"]],
     { l: [['Didi', "La lune a eu le temps de se lever!"], ['Groloup', "Elle part d'en haut, elle. Moi, je pars d'en bas."]], soir: true },
   ],
   vite: [
@@ -377,7 +377,7 @@ const EVENEMENTS = [
   { id: 'chiens', nom: 'Les chiens du rang sont énervés', intro: 'Tous les chiens du rang veulent courir après les bicycles!',
     poids: { chien: 2.5 }, didi: "J'ai entendu japper jusqu'ici!", sujet: 'chien',
     rep: st => st.causes.chien ? "C'était les chiens du rang... après moi!" : "Ils m'ont couru après, mais je suis plus vite qu'eux!" },
-  { id: 'nids', nom: 'Le chemin est magané', intro: 'Le dégel a laissé des nids-de-poule partout!',
+  { id: 'nids', nom: 'Le chemin est magané', intro: 'La niveleuse passe pas souvent sur le rang 14. Y a des nids-de-poule partout!',
     poids: { nid: 3 }, didi: "T'as l'air un peu secoué!", rep: "Le chemin a plus de trous que de chemin!" },
   { id: 'fleurs', nom: 'Les champs sont en fleurs', intro: 'Des fleurs partout! Belle occasion pour un gros bouquet.',
     poids: { fleurs: 2.2 }, saisons: ['printemps', 'ete', 'nuit'] },
@@ -3636,6 +3636,11 @@ function startVisit() {
 
 // gros bouquet: au moins la moitié des fleurs du trajet
 function grosBouquet() { return Math.max(15, Math.round((G.lev.nbFleurs || 30) * .5)); }
+const METEO = ['vent', 'chaleur', 'pluie'];
+function remarque(evt, st) {
+  const r = piocher('rem_' + evt.id, REMARQUES[evt.id]);
+  return r ? [['Didi', r[0]], ['Groloup', typeof r[1] === 'function' ? r[1](st) : r[1]]] : null;
+}
 function startArrival() {
   setState('arrivee');
   const st = G.stats, lev = G.lev;
@@ -3683,6 +3688,8 @@ function startArrival() {
     if (top) ex = tirer('bobos_' + top, DIALOGUES.bobos[top], { nb: causes[top] });
     if (!ex) ex = tirer('bobos_autre', DIALOGUES.bobos.autre);
   }
+  // gros temps (vent, canicule, orage): si rien de plus gros est arrivé en chemin, Didi en parle à coup sûr
+  else if (evt && METEO.includes(evt.id)) ex = remarque(evt, st);
   else if (st.pets >= 3) ex = tirer('pets', DIALOGUES.pets);
   else if (st.t > lev.parTime) ex = tirer('retard', DIALOGUES.retard);
   else if (st.fleurs === 0) ex = tirer('pasDeFleurs', DIALOGUES.pasDeFleurs);
@@ -3690,8 +3697,7 @@ function startArrival() {
   else if (st.t < lev.parTime * .7) ex = tirer('vite', DIALOGUES.vite);
   else {
     // visite ordinaire: une fois sur deux, Didi parle plutôt de la journée (la remarque remplace l'histoire du bouquet)
-    const r = evt && REMARQUES[evt.id] && Math.random() < .5 ? piocher('rem_' + evt.id, REMARQUES[evt.id]) : null;
-    if (r) ex = [['Didi', r[0]], ['Groloup', typeof r[1] === 'function' ? r[1](st) : r[1]]];
+    if (evt && REMARQUES[evt.id] && Math.random() < .5) ex = remarque(evt, st);
     else { A.donIdx = L.length; ex = tirer('bouquet', DIALOGUES.bouquet); }
   }
   ajouter(ex);
@@ -4286,7 +4292,7 @@ const INTERMEDES = {
     [['Didi', "Goûte à mon sucre à la crème."], ['Groloup', "Mmm! Y en a-tu d'autre?"], ['Didi', "T'as encore le premier dans la bouche."]],
     [['Didi', "Tarte aux bleuets, toute chaude!"], ['Groloup', "Mmm... j'ai la langue toute bleue!"], ['Didi', "Ça te fait bien!"]],
     [['Didi', "J'ai essayé une recette de carrés aux dattes."], ['Groloup', "Les meilleurs du rang 14!"], ['Didi', "Je suis la seule à en faire dans le rang."], ['Groloup', "Les meilleurs pareil!"]],
-    [['Groloup', "Je prendrais une troisième pointe de tarte..."], ['Didi', "T'es pas achallé, toi!"], ['Groloup', "C'est ta faute, elle est bonne en titi!"]],
+    [['Groloup', "Je prendrais une troisième pointe de tarte..."], ['Didi', "T'es pas achalé, toi!"], ['Groloup', "C'est ta faute, elle est bonne en titi!"]],
   ] },
   exploit: { titre: 'Les exploits de Groloup', scenes: [
     [['Groloup', "Cette semaine, j'ai réparé le tracteur avec de la broche."], ['Didi', "Pis il marche?"], ['Groloup', "Il marche! ...Juste à reculons."]],
