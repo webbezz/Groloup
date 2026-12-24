@@ -964,15 +964,15 @@ const BIKE = { frame: '#d8342a', frameD: '#a82020', chrome: '#c8d0d8', tire: '#1
 // Les têtes de profil, 16 x 16 points fins (h/H/L: cheveux, ombre, reflet; b: sourcil; w/e: oeil; m: bouche; c: joue)
 const HEADS = {
   groloup: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsssH.',
-    'hhhhhhHsssssbbb.', 'hhhhhhHsSsssweS.', 'HhhhhhHsSssswess', 'HhhhhhhssssssssS', '.HhhhhHsscsssss.', '.HHhhhHsssssmm..', '..HHhH.Ssssssss.', '.......SSSsss...'],
+    'hhhhhhHsssssbbs.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccmssss.', '.HHhhhHsccsmmms.', '..HHhH.Ssssssss.', '.......SSSsss...'],
   groloupEffort: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsssH.',
-    'hhhhhhHssssbbss.', 'hhhhhhHsSssswbb.', 'HhhhhhHsSssswess', 'HhhhhhhssccssssS', '.HhhhhHsccsmmmm.', '.HHhhhHssssmwwm.', '..HHhH.Ssssmmms.', '.......SSSsss...'],
-  groloupHappy: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsbbb.',
-    'hhhhhhHssssssss.', 'hhhhhhHsSsssweS.', 'HhhhhhHsSssswess', 'HhhhhhhsscsssssS', '.HhhhhHsccmwwwm.', '.HHhhhHssssmmmm.', '..HHhH.Ssssssss.', '.......SSSsss...'],
-  groloupVieux: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhs.', 'hhhLhhhhhhhhsss.', 'hhhhhhhhhhhssss.', 'hhhhhhhhhhsssss.', 'hhhhhhhHhssshhh.',
-    'hhhhhhHsssGGGGG.', 'hhhhhhHGGGGwweG.', 'HhhhhhHsSsGwweGs', 'HhhhhhhsssGGGGGS', '.HhhhhHsccsssss.', '.HHhhhHsssmwwwm.', '..HHhh.Ssssmmm..', '.......SSSsss...'],
-  didiVieille: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhh.', 'hhhLhhhhhhhhhhh.', 'hhhhhhhhhhhhsss.', 'hhhhhhhhhhssssss', 'hhhhhhhHhsssbbb.',
-    'hhhhhhhHssGGGGG.', 'hhhhhhhHGGGwweG.', 'hhhhhhhHSsGwweGs', 'hhhhhhhHssGGGGGS', 'hhhhhhhHsccsssm.', 'hhhhhhhHssmwwwm.', 'HhhhhhHHSssmmm..', 'HHhhhH.SSsss....'],
+    'hhhhhhHsssssbbs.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccsssss.', '.HHhhhHsccsmmss.', '..HHhH.Ssssmmss.', '.......SSSsss...'],
+  groloupHappy: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsbbH.',
+    'hhhhhhHssssssss.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccmssss.', '.HHhhhHsccswwws.', '..HHhH.Sssssmms.', '.......SSSsss...'],
+  groloupVieux: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhs.', 'hhhLhhhhhhhhsss.', 'hhhhhhhhhhhssss.', 'hhhhhhhhhhsssss.', 'hhhhhhhHhsssshh.',
+    'hhhhhhHssssGGGG.', 'hhhhhhHGGGGseeG.', 'HhhhhhHsSsGseeGs', 'HhhhhhhssssGGGGS', '.HhhhhHsccmssss.', '.HHhhhHsccsmmm..', '..HHhh.Ssssssss.', '.......SSSsss...'],
+  didiVieille: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhh.', 'hhhLhhhhhhhhhhh.', 'hhhhhhhhhhhhsss.', 'hhhhhhhhhhssssss', 'hhhhhhhHhssssbb.',
+    'hhhhhhhHsssGGGG.', 'hhhhhhhHGGGseeG.', 'hhhhhhhHSsGseeGs', 'hhhhhhhHsssGGGGS', 'hhhhhhhHsccmsss.', 'hhhhhhhHsccsmmm.', 'HhhhhhHHSsssss..', 'HHhhhH.SSsss....'],
 };
 
 // une chaussure de profil, le bout vers l'avant
@@ -1018,7 +1018,7 @@ function drawRiderFront(x, o, r) {
   MEMBRE(x, r.sh[0] + .5, r.sh[1] + .7, el[0] + .6, el[1] + .3, 1.05, .85, L.shirt);
   // tête
   const hx = Math.round(r.sh[0]) - 2, hy = Math.round(r.sh[1]) - 8;
-  const pal = { h: L.hair, H: L.hairD, L: L.hairL || L.hair, s: L.skin, S: L.skinD, b: L.hairD, c: '#ee9a80', e: '#1a1010', m: '#8a3020', w: '#ffffff', G: L.glasses || '#333' };
+  const pal = { h: L.hair, H: L.hairD, L: L.hairL || L.hair, s: L.skin, S: L.skinD, b: L.hairD, c: '#f0ab8e', e: '#2a1a16', m: '#a8553f', w: '#ffffff', G: L.glasses || '#333' };
   rect2(x, hx + 3, hy + 7, 2, 1.5, L.skinD);
   FINES(x, HEADS[o.head], pal, hx, hy);
   if (o.longHair) { // cheveux longs dans le dos
@@ -1197,7 +1197,7 @@ const SPR = {};
 function buildSprites() {
   SPR.effort = []; SPR.happy = []; SPR.walk = []; SPR.tandem = [];
   for (let f = 0; f < 8; f++) {
-    SPR.effort.push(makeCyclist('groloupEffort', 'effort', f, LOOK.groloup));
+    SPR.effort.push(makeCyclist('groloup', 'effort', f, LOOK.groloup));
     SPR.happy.push(makeCyclist('groloupHappy', 'happy', f, LOOK.groloup));
     SPR.tandem.push(makeTandem(f));
   }
@@ -1404,13 +1404,16 @@ function buildSprites() {
   const oeil = (x, X, Y, iris, ferme) => {
     const u = x.u;
     if (ferme) { FIL(x, X - .6, Y + .3, X, Y + .55, '#2a1010'); FIL(x, X, Y + .55, X + .6, Y + .3, '#2a1010'); return; }
-    if (u < 1 / K) { ROND(x, X, Y, .75, .7, '#ffffff'); rect2(x, X - .25, Y - .5, .5, 1, iris); rect2(x, X - .25, Y - .25, .5, .5, '#160a0a'); rect2(x, X, Y - .5, .25, .25, '#ffffff'); FIL(x, X - .7, Y - .6, X + .6, Y - .7, '#2a1010'); }
-    else rect2(x, X - .5, Y - .5, 1, 1, '#2a1010');
+    if (u < 1 / K) { ROND(x, X, Y, .62, .85, '#2a1a16'); rect2(x, fi(X * 2) / 2 - .25, Y + .15, .5, .5, iris); rect2(x, fi(X * 2) / 2 - .5, Y - .6, .5, .5, '#ffffff'); }
+    else rect2(x, fi(X - .5), fi(Y - .5), 1, 1, '#2a1a16');
   };
+  // un sourire doux: un trait, les coins relevés; « grande »: les dents, pis une lèvre mince (jamais de grande bouche rouge)
   const bouche = (x, X, Y, sorte) => {
-    if (sorte === 'plate') { FIL(x, X - 1, Y + .2, X + 1, Y + .2, '#a02a2a'); return; }
-    const l = sorte === 'grande' ? 1.6 : 1.3, h = sorte === 'grande' ? 1.4 : .9;
-    FORME(x, [[X - l, Y - .3], [X + l, Y - .3], [X + l * .7, Y + h * .55], [X, Y + h * .8], [X - l * .7, Y + h * .55]], '#8e2424', true); rect2(x, fi(X - l + .5), Y - .25, fi(l * 2 - 1), .5, '#ffffff');
+    const m = '#a8553f';
+    if (sorte === 'plate') { FIL(x, X - .8, Y + .2, X + .8, Y + .2, m); return; }
+    if (sorte === 'grande') { FORME(x, [[X - 1.25, Y - .5], [X + 1.25, Y - .5], [X + 1, Y + .2], [X + .5, Y + .5], [X - .5, Y + .5], [X - 1, Y + .2]], '#ffffff', true); FIL(x, X - .75, Y + .6, X + .75, Y + .6, m); rect2(x, fi(X - 1.5), Y - .5, x.u, x.u, m); rect2(x, fi(X + 1.5) - x.u, Y - .5, x.u, x.u, m); return; }
+    if (x.u < 1 / K) { FIL(x, X - 1.5, Y - .55, X - .9, Y + .1, m); FIL(x, X - .9, Y + .15, X + .9, Y + .15, m); FIL(x, X - .5, Y + .4, X + .5, Y + .4, m); FIL(x, X + .9, Y + .1, X + 1.5, Y - .55, m); }
+    else { FIL(x, X - .6, Y + .4, X + .6, Y + .4, m); FIL(x, X - 1.2, Y - .1, X - 1.2, Y - .1, m); FIL(x, X + 1.2, Y - .1, X + 1.2, Y - .1, m); }
   };
   const bras = (x, a, b, c, manche, peau, e) => { MEMBRE(x, b[0], b[1], c[0], c[1], .72 * e, .6 * e, peau); ROND(x, c[0], c[1], .8 * e, .8 * e, peau); MEMBRE(x, a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.15 * e, 1 * e, manche); };
   const PEAU = '#f4c8a4', PEAUD = '#dba07c';
@@ -1436,7 +1439,7 @@ function buildSprites() {
     visage(x, PEAU, PEAUD); FORME(x, [[4.6, 7.4], [6, 8.8], [7.4, 7.4], [8, 8], [6.4, 9.4], [5.6, 9.4], [4, 8]], '#ffffff', true);
     ROND(x, 4, 5.9, .75, .55, '#f0a096'); ROND(x, 8, 5.9, .75, .55, '#f0a096');
     oeil(x, 4.6, 4.6, '#6a4020'); oeil(x, 7.4, 4.6, '#6a4020'); rect2(x, 6, 5.25, .5, x.u, PEAUD);
-    if (x.u < 1 / K || pose === 'croise') for (const q of [-1, 1]) FIL(x, 6 + q * 2.1, pose === 'croise' ? 3.7 : 3.4, 6 + q * .9, pose === 'croise' ? 3.4 : 3.3, '#7a4424');
+    if (x.u < 1 / K || pose === 'croise') for (const q of [-1, 1]) { if (pose === 'croise') FIL(x, 6 + q * 2.1, 3.7, 6 + q * .9, 3.4, '#7a4424'); else { FIL(x, 6 + q * 2.2, 3.4, 6 + q * 1.7, 3, '#8a5a38'); FIL(x, 6 + q * 1.7, 3, 6 + q * .9, 3.1, '#8a5a38'); } }
     bouche(x, 6, 6.35, pose === 'croise' ? 'plate' : pose.startsWith('joie') ? 'grande' : '');
     meches(x);
     if (pose === 'croise') { bras(x, [9, 9], [9.2, 11.2], [4.2, 10.6], d, PEAU, 1); bras(x, [3, 9], [2.8, 11.4], [7.8, 11.6], d, PEAU, 1); MEMBRE(x, 2.9, 11.3, 7.8, 11.5, .7, .6, PEAU); FIL(x, 3.4, 12, 7.6, 12.2, PEAUD); }
@@ -1454,7 +1457,7 @@ function buildSprites() {
   const teteGroloup = (x, ferme, sorte) => {
     const S = '#f2c49c', SD = '#d69a74';
     visage(x, S, SD); ROND(x, 3.1, 5, .6, .9, SD); ROND(x, 8.9, 5, .6, .9, SD); ROND(x, 4.1, 6, .7, .5, '#eea288'); ROND(x, 7.9, 6, .7, .5, '#eea288');
-    oeil(x, 4.6, 4.7, '#4a6a9a', ferme); oeil(x, 7.4, 4.7, '#4a6a9a', ferme); if (x.u < 1 / K) for (const q of [-1, 1]) FIL(x, 6 + q * 2.1, 3.7, 6 + q * .8, 3.6, '#743818');
+    oeil(x, 4.6, 4.7, '#4a6a9a', ferme); oeil(x, 7.4, 4.7, '#4a6a9a', ferme); if (x.u < 1 / K) for (const q of [-1, 1]) { FIL(x, 6 + q * 2.2, 3.5, 6 + q * 1.7, 3.1, '#8a4820'); FIL(x, 6 + q * 1.7, 3.1, 6 + q * .9, 3.2, '#8a4820'); }
     FIL(x, 6.2, 4.8, 6.4, 5.5, SD); bouche(x, 6, 6.35, sorte || '');
   };
   SPR.groloupFace = mkPerso(12, 20, x => {
@@ -2936,7 +2939,7 @@ function drawMaisonGrise(X, base, night) {
   rect(X + 31.5, base - 1.5, .5, 1.5, '#4a3424'); rect(X + 35, base - 1.5, .5, 1.5, '#382618');
   for (let i = 0; i < 6; i++) rect(X + 33 + (i % 2) * .5, base - 17 + i * 3, .5, 1.5, '#382618');
   LN(g, X + 33, base - 20, X + 27, base - 26, '#4a3424'); LN(g, X + 34, base - 20, X + 40, base - 27, '#4a3424');
-  G.bg.feuillage(g, [[X + 25, base - 27, 5.5], [X + 41, base - 27, 5.5], [X + 33, base - 26, 6], [X + 25.5, base - 33, 6], [X + 41, base - 33, 6], [X + 33, base - 37, 7]], pal.leaf, pal.leafD, G.bg.leafL, 61);
+  G.bg.feuillage(g, [[X + 33, base - 31.5, 6.5], [X + 25, base - 27, 5.5], [X + 41, base - 27, 5.5], [X + 33, base - 26, 6], [X + 25.5, base - 33, 6], [X + 41, base - 33, 6], [X + 33, base - 37, 7]], pal.leaf, pal.leafD, G.bg.leafL, 61);
   // boîte aux lettres sur son poteau, son petit drapeau rouge
   rect(X + 26, base - 9, 1, 9, trim); rect(X + 26.5, base - 9, .5, 9, trimD);
   rect(X + 24, base - 12, 5, 3, '#dfe1dc'); rect(X + 24, base - 12, .5, .5, wall); rect(X + 28.5, base - 12, .5, .5, wall); rect(X + 24, base - 9.5, 5, .5, '#c3c6c0');
