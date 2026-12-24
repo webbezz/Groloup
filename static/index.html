@@ -857,6 +857,42 @@ function DISC(x, cx, cy, rx, ry, col) {
     if (w > 0) x.fillRect(X - w, Y + y - u / 2, w * 2, u);
   }
 }
+// Une forme pleine, rondes comprises: les points sont reliés par une courbe (ou des droites si « raide »), remplie tranche
+// fine par tranche fine, sans flou. « x.u » est la finesse de la toile (un demi-point, un quart pour les scènes).
+function courbe(pts) {
+  const n = pts.length, o = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n], d = pts[(i + 2) % n];
+    for (let k = 0; k < 6; k++) {
+      const t = k / 6, t2 = t * t, t3 = t2 * t, f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3);
+      o.push([f(0), f(1)]);
+    }
+  }
+  return o;
+}
+function FORME(x, pts, col, raide) {
+  const u = x.u || 1 / K, p = raide ? pts : courbe(pts), n = p.length;
+  let y0 = 1e9, y1 = -1e9; for (const q of p) { if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+  x.fillStyle = col;
+  for (let y = Math.floor(y0 / u) * u + u / 2; y < y1; y += u) {
+    const xs = [];
+    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) { const a = Math.round(xs[i] / u) * u, b = Math.round(xs[i + 1] / u) * u; if (b > a) x.fillRect(a, y - u / 2, b - a, u); }
+  }
+}
+// Un trait fin (l'épaisseur d'un point fin, ou « e »), une ellipse à une place précise
+function FIL(x, x0, y0, x1, y1, col, e) {
+  const u = x.u || 1 / K, n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / u)); e = e || u; x.fillStyle = col;
+  for (let i = 0; i <= n; i++) x.fillRect(Math.round((x0 + (x1 - x0) * i / n - e / 2) / u) * u, Math.round((y0 + (y1 - y0) * i / n - e / 2) / u) * u, e, e);
+}
+function ROND(x, cx, cy, rx, ry, col) {
+  const u = x.u || 1 / K; x.fillStyle = col;
+  for (let y = Math.floor((cy - ry) / u) * u + u / 2; y < cy + ry; y += u) {
+    const w = rx * Math.sqrt(Math.max(0, 1 - (y - cy) * (y - cy) / (ry * ry))), a = Math.round((cx - w) / u) * u, b = Math.round((cx + w) / u) * u;
+    if (b > a) x.fillRect(a, y - u / 2, b - a, u);
+  }
+}
 function rect2(x, X, Y, w, h, col) { x.fillStyle = col; x.fillRect(X, Y, w, h); }
 function ascii(rows, pal, flip) {
   const w = Math.max(...rows.map(r => r.length)), h = rows.length;
@@ -1355,24 +1391,28 @@ function buildSprites() {
 // ---------------- PALETTES & DÉCORS ----------------
 const PAL = {
   printemps: {
+    pre: '#74b850', preD: '#5c9c40', preL: '#9ad46c', foin: '#b4e088', fosse: '#4a8a3c', fosseD: '#376e30', pieu: '#8a7658', pieuD: '#64523a',
     sky: ['#5fb4ea', '#74c0ec', '#8ccbee', '#a6d8f0', '#c2e4f2', '#dceff2'], sun: '#fff4b8', cloud: '#ffffff', cloudD: '#d4e8f4',
     mtn: '#7f9ec6', mtnL: '#9ab6d6', hill: '#4f8a58', hillD: '#3b6e45', tree: '#2c6438', treeD: '#1f4c2a',
     leaf: '#72c04c', leafD: '#4f9a36', road: '#b6a68a', roadD: '#958670', roadL: '#d6c8aa', dirt: '#8a5a34', dirtD: '#6e4426',
     dirtDD: '#55331a', grass: '#6cbf4a', water: '#4a90d0', waterL: '#9ad0f4', win: '#bfe4ff', ambient: 'petale', night: false,
   },
   ete: {
+    pre: '#8fae48', preD: '#748f38', preL: '#b4c45c', foin: '#d8cc70', fosse: '#4c8636', fosseD: '#386a2a', pieu: '#8a7658', pieuD: '#64523a',
     sky: ['#3f9fe6', '#55aeea', '#6dbcee', '#88caf0', '#a6d8f2', '#c6e6f2'], sun: '#fff0a0', cloud: '#ffffff', cloudD: '#d0e4f2',
     mtn: '#6a8cbc', mtnL: '#86a6cc', hill: '#3f7e48', hillD: '#2e6438', tree: '#245a30', treeD: '#184222',
     leaf: '#4fa83a', leafD: '#38862a', road: '#c0ae8c', roadD: '#9c8b70', roadL: '#dccaa8', dirt: '#8a5a34', dirtD: '#6e4426',
     dirtDD: '#55331a', grass: '#56aa3a', water: '#3a84cc', waterL: '#8ac4f0', win: '#bfe4ff', ambient: 'papillon', night: false,
   },
   automne: {
+    pre: '#b08a42', preD: '#906c34', preL: '#cca656', foin: '#e2c47c', fosse: '#7c6a34', fosseD: '#5e5028', pieu: '#7a6450', pieuD: '#564434',
     sky: ['#4a5a9a', '#7a6aa8', '#b07aa0', '#e0928a', '#f2b07a', '#f8d08a'], sun: '#ffd27a', cloud: '#f8c8b0', cloudD: '#d898a0',
     mtn: '#6a5a8a', mtnL: '#86709a', hill: '#8a5a3a', hillD: '#6e4430', tree: '#2c4a34', treeD: '#1f3828',
     leaf: '#e0702a', leafD: '#b8401e', road: '#b09a80', roadD: '#8c7a66', roadL: '#d0bca0', dirt: '#7a4e2e', dirtD: '#5e3a22',
     dirtDD: '#462a16', grass: '#a0a040', water: '#5a7ab0', waterL: '#a0b8e0', win: '#ffd88a', ambient: 'feuille', night: false,
   },
   nuit: {
+    pre: '#1c3a3c', preD: '#152e32', preL: '#264a4a', foin: '#345c58', fosse: '#14302e', fosseD: '#0e2426', pieu: '#3a3a52', pieuD: '#28283c',
     sky: ['#0a0e2a', '#10163a', '#18204a', '#22295a', '#2c3468', '#3a4074'], sun: '#f4f0d0', cloud: '#2a3060', cloudD: '#1e2450',
     mtn: '#1c2448', mtnL: '#262e58', hill: '#14283a', hillD: '#0e1e2c', tree: '#0c1e26', treeD: '#08161c',
     leaf: '#1a3a3a', leafD: '#12302c', road: '#5a5a70', roadD: '#46465a', roadL: '#76768c', dirt: '#3a2a30', dirtD: '#2c1e24',
@@ -1435,6 +1475,38 @@ function buildBackground(pal) {
     bg.hill = c;
   }
   // arbres de bord de route
+  // le premier plan, sous le chemin: touffes de foin, quenouilles du fossé, fougères (jamais de fleurs: on les prendrait
+  // pour celles qui se cueillent)
+  bg.touffes = [0, 1, 2, 3].map(n => {
+    const [c, x] = mkCanvas(12, 14), u = 1 / K, r = rngOf(41 + n * 17);
+    for (let i = 0; i < 15; i++) {
+      const bx = 3 + r() * 6, ht = 5 + r() * 8, pli = (bx - 6) * .11 + (r() - .5) * .28, epi = r() < .55;
+      for (let k = 0; k < ht; k += u) { x.fillStyle = k < 2 ? pal.preD : i % 3 ? pal.preL : pal.foin; x.fillRect(fi(bx + pli * k * k / 9), 14 - u - k, u, u); }
+      if (epi) { x.fillStyle = pal.foin; const ex = fi(bx + pli * ht * ht / 9); x.fillRect(ex, 14 - ht - 1, u, 1.5); x.fillRect(ex + (pli > 0 ? u : -u), 14 - ht - .5, u, u); }
+    }
+    return c;
+  });
+  bg.herbes = [0, 1, 2].map(n => {
+    const [c, x] = mkCanvas(8, 6), u = 1 / K, r = rngOf(90 + n * 13);
+    for (let i = 0; i < 9; i++) { const bx = 1.5 + r() * 5, ht = 2 + r() * 4, pli = (r() - .5) * .5; for (let k = 0; k < ht; k += u) { x.fillStyle = i % 2 ? pal.fosseD : pal.preD; x.fillRect(fi(bx + pli * k), 6 - u - k, u, u); } }
+    return c;
+  });
+  bg.quenouilles = (() => {
+    const [c, x] = mkCanvas(12, 15), u = 1 / K;
+    for (const [bx, ht, pli] of [[3, 11, -.05], [5.5, 14, .02], [8, 10, .08]]) {
+      for (let k = 0; k < ht; k += u) { x.fillStyle = pal.fosseD; x.fillRect(fi(bx + pli * k), 15 - u - k, u, u); }
+      x.fillStyle = pal.night ? '#2a2430' : '#6a4526'; x.fillRect(fi(bx + pli * ht) - u, 15 - ht, 1.5, 3.5);
+      x.fillStyle = pal.night ? '#38304a' : '#8a6038'; x.fillRect(fi(bx + pli * ht) - u, 15 - ht, u, 3.5);
+      for (let k = 0; k < 7; k += u) { x.fillStyle = pal.preD; x.fillRect(fi(bx + 1 + k * k * .06), 15 - u - k, u, u); }
+    }
+    return c;
+  })();
+  bg.pieu = (() => {   // un pieu de cèdre, un peu croche
+    const [c, x] = mkCanvas(3, 15);
+    x.fillStyle = pal.pieu; x.fillRect(.5, 1, 2, 14); x.fillStyle = pal.pieuD; x.fillRect(2, 1, .5, 14); x.fillRect(1, 5, .5, 3); x.fillRect(1.5, 10, .5, 2);
+    x.fillStyle = pal.pieuD; x.fillRect(.5, .5, 1.5, .5); x.fillStyle = pal.preL; x.fillRect(.5, 1, .5, 3);
+    return c;
+  })();
   bg.epinette = (() => {
     const [c, x] = mkCanvas(13, 30);
     x.fillStyle = '#4a3020'; x.fillRect(6, 24, 2, 6);
@@ -1445,25 +1517,43 @@ function buildBackground(pal) {
     }
     return c;
   })();
+  // un feuillage: des boules de feuilles empilées (ombre en bas à droite, lumière en haut à gauche), pis des feuilles éparses
+  const feuillage = (x, boules, c1, c2, c3, graine) => {
+    const r = rngOf(graine);
+    for (const [bx, by, br] of boules) ROND(x, bx, by, br, br * .9, c2);
+    for (const [bx, by, br] of boules) ROND(x, bx - br * .16, by - br * .18, br * .8, br * .7, c1);
+    for (const [bx, by, br] of boules) {
+      ROND(x, bx - br * .36, by - br * .42, br * .38, br * .3, c3);
+      for (let i = 0; i < br * 9; i++) {
+        const t = r() * 6.283, q = Math.sqrt(r()) * br, fx = fi(bx + Math.cos(t) * q), fy = fi(by + Math.sin(t) * q * .9), bas = Math.sin(t + .6) * q / br;
+        x.fillStyle = bas > .25 ? (r() < .7 ? c2 : c1) : bas < -.3 ? (r() < .6 ? c3 : c1) : (r() < .5 ? c1 : c2); x.fillRect(fx, fy, r() < .5 ? 1 : .5, .5);
+      }
+    }
+  };
+  bg.feuillage = feuillage;
+  const tronc = (x, tx, y0, y1, e, c1, c2, c3) => { for (let y = y0; y < y1; y += .5) { const w = e + Math.max(0, y - y1 + 2) * .4; x.fillStyle = c1; x.fillRect(fi(tx - w / 2), y, w, .5); x.fillStyle = c2; x.fillRect(fi(tx + w / 2) - .5, y, .5, .5); if (hsh(y * 2 + tx) % 5 === 0) { x.fillStyle = c3; x.fillRect(fi(tx - w / 4), y, .5, .5); } } };
+  const ecorce = pal.night ? ['#33283a', '#251c2c', '#3e3246'] : ['#6a4a30', '#4c3220', '#806044'];
+  const leafL = { printemps: '#94da68', ete: '#6cc450', automne: '#f49a48', nuit: '#245050' }[Object.keys(PAL).find(k => PAL[k] === pal)] || pal.leaf;
+  bg.leafL = leafL; bg.ecorce = ecorce;
   bg.feuillu = (() => {
     const [c, x] = mkCanvas(20, 28);
-    x.fillStyle = '#5a3a22'; x.fillRect(9, 14, 3, 14);
-    DISC(x, 10, 10, 9, 8, pal.leafD); DISC(x, 9, 8, 7, 6, pal.leaf);
-    for (let i = 0; i < 18; i++) P1(x, 3 + (hsh(i * 3) % 14), 3 + (hsh(i * 5) % 12), pal.leafD);
+    tronc(x, 10, 14, 28, 2.5, ...ecorce); FIL(x, 10, 18, 6, 13, ecorce[0], 1); FIL(x, 10, 17, 14, 12, ecorce[1], 1);
+    feuillage(x, [[6, 12, 5], [14, 12, 5], [10, 13, 5], [5.5, 8, 4.5], [14.5, 8, 4.5], [10, 6, 5.5]], pal.leaf, pal.leafD, leafL, 5);
     return c;
   })();
   bg.bouleau = (() => {
-    const [c, x] = mkCanvas(14, 30);
-    x.fillStyle = '#eeeae0'; x.fillRect(6, 10, 2, 20);
-    for (let i = 0; i < 6; i++) P1(x, 6 + (i & 1), 12 + i * 3, '#2a2a2a');
-    DISC(x, 7, 8, 6, 7, pal.leaf); DISC(x, 6, 6, 4, 4, pal.leafD);
+    const [c, x] = mkCanvas(14, 30), bl = pal.night ? ['#8a90a8', '#6a7090', '#2a2a40'] : ['#f0ece2', '#cfc9ba', '#2e2a28'];
+    for (let y = 8; y < 30; y += .5) { x.fillStyle = bl[0]; x.fillRect(6, y, 2, .5); x.fillStyle = bl[1]; x.fillRect(7.5, y, .5, .5); }
+    for (let i = 0; i < 9; i++) { x.fillStyle = bl[2]; x.fillRect(6 + (hsh(i * 5) % 3) * .5, 11 + i * 2.1, .5 + (i % 3) * .5, .5); }
+    FIL(x, 7, 16, 4, 12, bl[1]); FIL(x, 7, 14, 10, 10, bl[1]);
+    feuillage(x, [[4.5, 11, 3.2], [9.5, 11, 3.2], [7, 12, 3], [4.5, 7, 3.2], [9.5, 7, 3.2], [7, 4, 3.5]], pal.leaf, pal.leafD, leafL, 11);
     return c;
   })();
   bg.pommier = (() => {
-    const [c, x] = mkCanvas(24, 30);
-    x.fillStyle = '#5a3a22'; x.fillRect(11, 14, 3, 16); LN(x, 12, 18, 6, 12, '#5a3a22'); LN(x, 13, 17, 18, 12, '#5a3a22');
-    DISC(x, 12, 9, 11, 8, pal.night ? pal.leafD : '#3f8a34'); DISC(x, 11, 7, 8, 6, pal.night ? pal.leaf : '#58a840');
-    for (let i = 0; i < 8; i++) P1(x, 3 + (hsh(i * 11) % 18), 3 + (hsh(i * 13) % 12), '#d82a2a');
+    const [c, x] = mkCanvas(24, 30), v = pal.night ? [pal.leaf, pal.leafD, leafL] : ['#4e9c3c', '#357a2e', '#74bc50'];
+    tronc(x, 12, 15, 30, 2.5, ...ecorce); FIL(x, 12, 20, 6, 13, ecorce[0], 1); FIL(x, 12, 19, 18, 13, ecorce[1], 1);
+    feuillage(x, [[5.5, 12, 4.5], [18.5, 12, 4.5], [12, 13, 5], [7, 7.5, 5], [17, 7.5, 5], [12, 6, 5.5]], ...v, 23);
+    for (let i = 0; i < 9; i++) { const px = 3 + (hsh(i * 11) % 34) / 2, py = 4 + (hsh(i * 13) % 22) / 2; ROND(x, px, py, .8, .8, pal.night ? '#7a2430' : '#d82a2a'); x.fillStyle = pal.night ? '#9a4450' : '#ff8a7a'; x.fillRect(fi(px - .5), fi(py - .5), .5, .5); }
     return c;
   })();
   return bg;
@@ -2506,12 +2596,13 @@ function ambient(dt) {
   if (a === 'papillon' && r < dt * .6) part('papillon', G.camX + W + 5, y, -20 - Math.random() * 15, (Math.random() - .5) * 10, 12);
 }
 
+const SOL_ECRAN = 128;   // hauteur du chemin dans l'image, sous Groloup: assez bas pour voir le paysage, assez haut pour les boutons du téléphone
 function updateCamera(dt, look) {
   const lev = G.lev;
   const tx = clamp(P.x - (look || 105), 0, lev.L - W);
   G.camX = lerp(G.camX, tx, Math.min(1, dt * 8));
   const ahead = gyAt(lev, P.x + (lev.down && P.face < 0 ? -110 : 110));
-  const ty = (Math.min(P.y, gyAt(lev, P.x)) * .6 + ahead * .4) - 112;
+  const ty = (Math.min(P.y, gyAt(lev, P.x)) * .6 + ahead * .4) - SOL_ECRAN;
   G.camY = lerp(G.camY, ty, Math.min(1, dt * 4));
   G.shake = Math.max(0, G.shake - dt);
 }
@@ -2603,18 +2694,42 @@ function drawSky(cx, cy) {
     const x = (((i * 170 - cx * .06 - G.t * 3) % 680) + 680) % 680 - 60, y = 16 + i * 11 + (i % 2) * 6;
     DISC(g, x, y + 2, 16, 4, pal.cloudD); DISC(g, x - 6, y, 9, 5, pal.cloud); DISC(g, x + 6, y - 1, 10, 6, pal.cloud);
   }
-  const my = fi(4 + rise * .04), mx = -(((cx * .1) % 640) + 640) % 640;
+  const my = fi((G.state === 'titre' ? 34 : 14) + rise * .04), mx = -(((cx * .1) % 640) + 640) % 640;
   blit(g, bg.mtn, fi(mx), my); blit(g, bg.mtn, fi(mx) + 640, my);
   rect(0, my + 109, W, H, pal.mtn);
-  const hy = fi(42 + rise * .07), hx = -(((cx * .3) % 640) + 640) % 640;
+  const hy = fi((G.state === 'titre' ? 90 : 55) + rise * .07), hx = -(((cx * .3) % 640) + 640) % 640;
   blit(g, bg.hill, fi(hx), hy); blit(g, bg.hill, fi(hx) + 640, hy);
   rect(0, hy + 89, W, H, pal.hill);
 }
 
+// Un bâtiment est dessiné une fois par visite, pis recopié: on peut soigner les détails sans ralentir le jeu
+function pose(id, dessin, X, base, night) {
+  const C = G.bg.batiments || (G.bg.batiments = {}), dx = 110, dy = 84;
+  let b = C[id];
+  if (!b) {
+    const [c, x] = mkCanvas(220, 90), vieux = g, avant = LUEURS.splice(0);
+    g = x; dessin(dx, dy, night); g = vieux;
+    b = C[id] = { c, lueurs: LUEURS.splice(0) }; LUEURS.push(...avant);
+  }
+  blit(g, b.c, X - dx, base - dy);
+  for (const [lx, ly, lr] of b.lueurs) LUEURS.push([lx + X - dx, ly + base - dy, lr]);
+}
 function drawHouse(X, base, style, night) {
-  if (style === 'didi') drawMaisonDidi(X, base, night); else drawMaisonGrise(X, base, night);
+  pose('maison-' + style, style === 'didi' ? drawMaisonDidi : drawMaisonGrise, X, base, night);
+}
+// le soir: chaque fenêtre allumée (et la lampe de la galerie de Didi) éclaire autour d'elle et sur le chemin
+const LUEURS = [];
+function lueur(x, y, r) { LUEURS.push([x, y, r]); }
+function drawLueurs(cx, cy) {
+  for (const [x, y, r] of LUEURS) {
+    if (x < -30 || x > W + 30) continue;
+    for (const k of [1, .62, .32]) DISC(g, x - .5, y - .5, r * k, r * k, 'rgba(255,206,96,.08)');
+    const sol = gyAt(G.lev, x + cx) - cy;
+    for (const k of [1.15, .8, .45]) DISC(g, x - .5, sol + 2, r * k, 2.5 * k, 'rgba(255,206,96,.13)');
+  }
 }
 function fenetre(x, y, w, h, night, frame) {
+  if (night) lueur(x + w / 2, y + h / 2, 5 + w * .7);
   rect(x - 1, y - 1, w + 2, h + 2, frame || '#f4f4f0');
   rect(x, y, w, h, night ? '#ffd860' : '#9cc4dc');
   rect(x, y, w, 1 / K, night ? '#fff0a0' : '#c8e4f4');
@@ -2775,6 +2890,7 @@ function drawMaisonDidi(X, base, night) {
   for (let r = 0; r < 3; r += .5) { const half = 4.5 - r * 1.5; rect(X + 8.5 - half, base - 14.5 - r, half * 2, .5, r % 1 >= .5 ? '#b97f6a' : '#c98f7a'); }
   rect(X + 3, base - 14, 11, 1, white); rect(X + 3, base - 13.5, 11, .5, whiteD);
   rect(X + 4, base - 13, 1, 11, '#6b4a3a'); rect(X + 4, base - 13, .5, 11, '#80604e'); rect(X + 12, base - 13, 1, 11, '#6b4a3a'); rect(X + 12, base - 13, .5, 11, '#80604e');
+  if (night) { rect(X + 1.5, base - 11, .5, 1, '#3a3a40'); rect(X + 1, base - 10, 1.5, 2, '#fff0a0'); rect(X + 1.5, base - 9.5, .5, 1, '#ffffff'); lueur(X + 2, base - 9, 15); }   // la lampe de la galerie
   rect(X + 5, base - 2, 7, 1, '#7a5a44'); rect(X + 5, base - 2, 7, .5, '#927058'); rect(X + 4, base - 1, 9, 1, '#6b4a3a'); rect(X + 4, base - 1, 9, .5, '#80604e');
   // le lilas en fleur et l'épinette
   DISC(g, X - 26, base - 10, 7, 8, '#5c7c40'); DISC(g, X - 27, base - 11, 6, 6, '#6a8a4a'); rect(X - 26.5, base - 3, 1, 3, '#5a4030');
@@ -2802,13 +2918,20 @@ function drawMaisonDidi(X, base, night) {
   }
 }
 function drawBarn(X, base) {
-  const w = 40, h = 22, x0 = X - 20, top = base - h;
-  for (let r = 0; r < 10; r++) { const inset = r < 5 ? r * .6 : 3 + (r - 5) * 2.6; rect(x0 - 2 + inset, top - 1 - r, w + 4 - 2 * inset, 1, r % 2 ? '#5a2a20' : '#6a3428'); }
-  rect(x0, top, w, h + 6, '#b8382a');
-  for (let x = x0 + 3; x < x0 + w; x += 4) rect(x, top, 1, h + 6, '#9a2a20');
-  rect(X - 7, base - 14, 14, 14, '#f0e8e0'); rect(X - 6, base - 13, 12, 12, '#b8382a');
-  LN(g, X - 6, base - 13, X + 5, base - 2, '#f0e8e0'); LN(g, X + 5, base - 13, X - 6, base - 2, '#f0e8e0');
-  rect(X - 3, top - 7, 6, 5, '#f0e8e0'); rect(X - 2, top - 6, 4, 3, '#3a2a2a');
+  const w = 40, h = 22, x0 = X - 20, top = base - h, ro = '#b8382a', roD = '#96281e', roL = '#cc4c3a', bl = '#f0e8e0', blD = '#d0c6bc';
+  murV(x0, top, w, h + 6, ro, roD, 4); for (let x = x0 + 2; x < x0 + w; x += 4) rect(x, top, .5, h + 6, roL);
+  // le toit à comble brisé: deux pentes, bardeaux, planche de rive blanche
+  const inset = q => q < 5 ? q * .6 : 3 + (q - 5) * 2.6;
+  for (let q = 0; q < 10; q += .5) { const i = inset(q); rect(x0 - 2 + i, top - .5 - q, w + 4 - 2 * i, .5, q % 2 >= 1.5 ? '#4e251c' : '#6a3428'); }
+  for (let q = 0; q < 9; q += 2) for (let x = x0 - 1 + inset(q + 1) + (q % 4 ? 1.5 : 0); x < x0 + w + 1 - inset(q + 1); x += 3) rect(x, top - q - 1.5, .5, 1.5, '#4e251c');
+  rect(x0 - 2, top, w + 4, .5, '#8a4a3a'); rect(x0 - 1, top + .5, w + 2, 1, 'rgba(0,0,0,.28)');
+  // la grande porte à croix, la porte du fenil et son palan
+  rect(X - 7, base - 14, 14, 14, bl); rect(X - 6, base - 13, 12, 13, ro); for (let x = X - 5; x < X + 6; x += 1.5) rect(x, base - 13, .5, 13, roD);
+  FIL(g, X - 6, base - 12.5, X + 6, base - .5, bl, 1); FIL(g, X + 6, base - 12.5, X - 6, base - .5, bl, 1); rect(X - 6, base - 7, 12, 1, bl); rect(X - 7, base - 13, 14, .5, blD); rect(X - .25, base - 13, .5, 13, blD);
+  rect(X - 3, top - 7, 6, 5.5, bl); rect(X - 2, top - 6, 4, 4, '#3a2a2a'); rect(X - 2, top - 3.5, 4, 1.5, '#c8a850'); for (let i = 0; i < 5; i++) rect(X - 2 + i * .8, top - 4 - (i & 1) * .5, .5, 1, '#e0c878');
+  rect(X - .5, top - 9, 1, 2, '#3a2a2a'); rect(X - .5, top - 7.5, .5, 1.5, '#8a8a8a');
+  for (const fx of [X - 16, X + 12]) { rect(fx - .5, base - 14.5, 5, 5, bl); rect(fx, base - 14, 4, 4, '#4a3a40'); rect(fx + 1.75, base - 14, .5, 4, bl); rect(fx, base - 12.25, 4, .5, bl); }
+  rect(x0, base - 1, w, 1, 'rgba(0,0,0,.18)');
 }
 
 // ---------------- LES BÂTIMENTS DU RANG ----------------
@@ -2858,120 +2981,200 @@ function pignon(x, y, w, c, cD, bord) {
     if (bord) { rect(x + w / 2 - half - 1, y - 1 / K - r, 1, 1 / K, bord); rect(x + w / 2 + half, y - 1 / K - r, 1, 1 / K, bord); }
   }
 }
-// L'école de rang: brique, toit à quatre versants, portique à croix, perron blanc, haut solage de béton
+// de quoi soigner un mur: la brique, le bardeau, l'ombre sous un toit; une fenêtre à petits carreaux; un vrai toit à pentes
+function briques(x, y, w, h, c, cD, cL) {
+  rect(x, y, w, h, c);
+  for (let q = 0, j = 0; q < h; q += 1.5, j++) { rect(x, y + q + 1, w, .5, cD); for (let xx = x + (j & 1 ? 1.5 : 0); xx < x + w; xx += 3) { rect(xx, y + q, .5, Math.min(1, h - q), cD); if (hsh(xx * 2 + j * 77) % 6 === 0) rect(xx + .5, y + q, Math.min(2.5, x + w - xx - .5), .5, cL); } }
+}
+function murBardeaux(x, y, w, h, c, cD) {
+  rect(x, y, w, h, c);
+  for (let q = 1.5, j = 0; q < h; q += 2, j++) { rect(x, y + q, w, .5, cD); for (let xx = x + 1 + (hsh(j) % 4) / 2; xx < x + w; xx += 2 + (hsh(xx * 3 + j) & 1)) rect(xx, y + q - 1.5, .5, 1.5, cD); }
+}
+function ombre(x, y, w, h) { rect(x, y, w, h, 'rgba(20,16,40,.22)'); }
+function carreaux(x, y, w, h, cols, rangs, night, cadre) {
+  if (night) lueur(x + w / 2, y + h / 2, 5 + w * .7);
+  rect(x - 1, y - 1, w + 2, h + 2, cadre); rect(x, y, w, h, night ? '#ffd860' : '#8fb8d2');
+  if (night) rect(x, y, w, h / 2, '#ffe88a'); else { rect(x, y, w, .5, '#c8e4f4'); FIL(g, x + w * .55, y + 1, x + w * .2, y + h * .5, '#b4d6ea', .5); }
+  // un rideau de dentelle, retenu de chaque côté
+  for (let q = 0; q < h * .6; q += .5) { const l = Math.max(.5, fi(w * .28 * (1 - q / h))); rect(x, y + q, l, .5, night ? '#fff4c0' : '#dce8ee'); rect(x + w - l, y + q, l, .5, night ? '#fff4c0' : '#dce8ee'); }
+  for (let i = 1; i < cols; i++) rect(x + w * i / cols - .25, y, .5, h, cadre); for (let j = 1; j < rangs; j++) rect(x, y + h * j / rangs - .25, w, .5, cadre);
+  rect(x - 1.5, y + h + 1, w + 3, .5, cadre); ombre(x - 1, y + h + 1.5, w + 2, .5);
+}
+function toit(x, y, w, n, ga, dr, c, cD, cL) {
+  for (let q = 0; q < n; q += .5) rect(x + q * ga, y - .5 - q, w - q * (ga + dr), .5, q % 2 >= 1.5 ? cD : c);
+  for (let q = 0, j = 0; q + 1.5 <= n; q += 2, j++) for (let xx = x + (q + 1) * ga + 1 + (j & 1 ? 1.5 : 0); xx < x + w - (q + 1) * dr - 1; xx += 3) { rect(xx, y - q - 1.5, .5, 1.5, cD); if (hsh(xx * 2 + j * 31) % 5 === 0) rect(xx + .5, y - q - 1.5, 2.5, 1, cL); }
+}
+function cheminee(x, y, w, h, c, cD) { briques(x, y, w, h, c, cD, c); rect(x - .5, y - 1, w + 1, 1, cD); rect(x + .5, y - 1.5, w - 1, .5, '#2a2426'); rect(x + w - .5, y, .5, h, cD); }
+// L'école de rang: « papier brique » rouge, toit à quatre versants, portique à croix, perron blanc à rampes, solage de béton
 function drawEcole(X, base, night) {
-  const brick = '#b3322c', brickD = '#952822', trim = '#f4f4f0', roof = '#7b746b', roofD = '#6a645c', fl = base - 6;
-  rect(X - 27, fl, 54, 6, '#bdb9ae'); rect(X - 27, fl + 3, 54, 1, '#a5a196'); rect(X - 12, fl + 2, 6, 3, '#4a5560');
-  murH(X - 26, fl - 20, 52, 20, brick, brickD, 2);
-  rect(X - 26, fl - 20, 1, 20, trim); rect(X + 25, fl - 20, 1, 20, trim);
-  for (let r = 0; r < 12; r++) rect(X - 29 + r * 2.2, fl - 21 - r, 58 - r * 3.6, 1, (r >> 1) % 2 ? roofD : roof);
-  rect(X - 29, fl - 21, 58, 1, trim);
-  rect(X + 4, fl - 38, 4, 6, brick); rect(X + 3, fl - 39, 6, 1, brickD); rect(X, fl - 37, 2, 5, '#9aa0a4');
-  for (const fx of [X - 20, X - 6]) { fenetre(fx, fl - 16, 7, 11, night); for (const k of [2, 5, 8]) rect(fx, fl - 16 + k, 7, 1, trim); }
-  // le portique: un pignon de brique bordé de blanc, la porte, la croix
-  murH(X + 9, fl - 22, 14, 22, brick, brickD, 2); pignon(X + 9, fl - 22, 14, brick, brickD, trim);
-  rect(X + 9, fl - 22, 1, 22, trim); rect(X + 22, fl - 22, 1, 22, trim);
-  rect(X + 13, fl - 13, 6, 13, '#f4f2ea'); rect(X + 14, fl - 12, 1, 5, '#d2d0c6'); rect(X + 17, fl - 12, 1, 5, '#d2d0c6'); rect(X + 14, fl - 6, 1, 5, '#d2d0c6'); rect(X + 17, fl - 6, 1, 5, '#d2d0c6');
-  rect(X + 16, fl - 36, 1, 7, trim); rect(X + 15, fl - 34, 3, 1, trim);
-  for (let i = 0; i < 3; i++) { rect(X + 12 - i, fl + i * 2, 8 + i * 2, 1, trim); rect(X + 12 - i, fl + i * 2 + 1, 8 + i * 2, 1, '#3a3a3c'); }
-  rect(X + 11, fl - 5, 1, 5, trim); rect(X + 20, fl - 5, 1, 5, trim);
+  const br = '#b3322c', brD = '#8c241f', brL = '#c84a40', trim = '#f4f4f0', trimD = '#d2d0c8', fl = base - 6;
+  rect(X - 27, fl, 54, 6, '#bdb9ae'); for (let q = 1; q < 6; q += 1.5) rect(X - 27, fl + q, 54, .5, '#aca89c'); for (let i = 0; i < 9; i++) rect(X - 26 + (hsh(i * 9) % 50), fl + (hsh(i * 5) % 9) / 2, 1.5, .5, '#cdc9be');
+  rect(X - 13, fl + 1.5, 7, 3.5, trim); rect(X - 12.5, fl + 2, 6, 2.5, '#3a4550'); rect(X - 9.75, fl + 2, .5, 2.5, trim); rect(X - 12, fl + 2, 2, .5, '#6a7a88');
+  briques(X - 26, fl - 20, 52, 20, br, brD, brL); ombre(X - 26, fl - 20, 52, 1.5);
+  for (const c of [X - 26, X + 25]) { rect(c, fl - 20, 1, 20, trim); rect(c + .5, fl - 20, .5, 20, trimD); }
+  cheminee(X + 3, fl - 38, 5, 8, '#a83a30', '#7a2620'); rect(X + 0, fl - 37, 1.5, 6, '#e8e8e2'); rect(X + 1, fl - 37, .5, 6, '#b4b4ae'); rect(X - .5, fl - 37.5, 2.5, .5, '#b4b4ae');
+  toit(X - 29, fl - 21, 58, 12.5, 1.7, 1.5, '#7f7870', '#645e57', '#948d84');
+  rect(X - 29, fl - 21, 58, 1, trim); rect(X - 29, fl - 20.5, 58, .5, trimD);
+  for (const fx of [X - 21, X - 6]) carreaux(fx, fl - 16, 7, 11, 2, 4, night, trim);
+  // le portique: un pignon de brique à larges planches blanches
+  briques(X + 9, fl - 22, 14, 22, br, brD, brL);
+  for (let q = 0; q < 8; q += .5) { const d = 7.5 - q * 1.05; if (d < .5) break; const a = fi(X + 16 - d), l = fi(d * 2), j = Math.floor(q / 1.5); rect(a, fl - 22.5 - q, l, .5, q % 1.5 >= 1 ? brD : br); if (q % 1.5 < 1) for (let xx = X + 1 + (j & 1 ? 1.5 : 0); xx < a + l; xx += 3) if (xx > a) rect(xx, fl - 22.5 - q, .5, .5, brD); }
+  for (const c of [X + 9, X + 22]) { rect(c, fl - 21, 1, 21, trim); rect(c + .5, fl - 21, .5, 21, trimD); }
+  for (const k of [-1, 1]) { FIL(g, X + 16, fl - 30.5, X + 16 + k * 9.5, fl - 20.5, trim, 1.5); FIL(g, X + 16, fl - 31.5, X + 16 + k * 9.5, fl - 21.5, '#645e57', .5); }
+  rect(X + 15.5, fl - 38, 1, 7, trim); rect(X + 14, fl - 36, 4, 1, trim); rect(X + 16, fl - 38, .5, 7, trimD);
+  // la porte à panneaux et sa vitre du haut
+  rect(X + 12, fl - 14, 8, 14, trimD); porte(X + 12.5, fl - 13.5, 7, 13.5, '#faf8f0', '#c4c0b4', null, '#8a7040');
+  // le perron: cinq marches ajourées entre deux rampes qui descendent
+  for (let i = 0; i < 5; i++) { const y = fl + i * 1.25; rect(X + 11 - i * .4, y, 10 + i * .8, .5, trim); rect(X + 11.5 - i * .4, y + .5, 9 + i * .8, .5, '#4a4644'); }
+  for (const k of [-1, 1]) { const h = X + 16 + k * 5, b = X + 16 + k * 7; rect(h - .5, fl - 5.5, 1, 6, trim); rect(b - .5, base - 5, 1, 5, trim); FIL(g, h, fl - 5, b, base - 4.5, trim, 1); FIL(g, h, fl - 2, b, base - 2, trimD, .5); }
 }
 // La petite maison blanche du voisin: bardeaux blancs, toit et boiseries verts, longue galerie sur poteaux, l'érable
 function drawMaisonVerte(X, base, night) {
-  const wall = '#eef0e8', wallD = '#d6dace', green = '#4f6e4a', roof = '#8fa594', roofD = '#7d9383';
-  rect(X - 23, base - 2, 46, 2, '#c9c6ba');
-  murH(X - 22, base - 27, 44, 25, wall, wallD, 2);
-  rect(X - 22, base - 27, 1, 25, green); rect(X + 21, base - 27, 1, 25, green);
-  versant(X - 24, base - 27, 48, 12, roof, roofD, .15); rect(X - 24, base - 28, 48, 1, green);
-  rect(X - 12, base - 43, 3, 4, '#b9b4a6');
-  fenetre(X - 15, base - 14, 5, 7, night, green); fenetre(X + 10, base - 14, 5, 7, night, green);
-  rect(X - 3, base - 15, 6, 12, green); rect(X - 2, base - 14, 4, 4, night ? '#ffd860' : '#9cc4dc'); rect(X + 2, base - 8, 1, 1, '#d8d8c8');
-  for (let r = 0; r < 4; r++) rect(X - 26 + r * 1.2, base - 19 - r, 58 - r * 2.4, 1, r % 2 ? roofD : roof);
-  rect(X - 27, base - 18, 60, 1, green);
-  for (const px of [X - 25, X - 8, X + 5, X + 20, X + 31]) rect(px, base - 17, 1, 14, green);
-  rect(X - 26, base - 3, 58, 1, '#9a968a'); rect(X - 25, base - 2, 56, 2, '#3a3a36');
-  rect(X + 26, base - 20, 2, 20, '#4a3424'); DISC(g, X + 27, base - 28, 8, 8, G.pal.leafD); DISC(g, X + 25, base - 30, 6, 6, G.pal.leaf);
+  const wall = '#f0f1ea', wallD = '#d2d6c9', green = '#4f6e4a', greenD = '#3a5436', greenL = '#6a8a62', roof = '#93a998', roofD = '#74897a', roofL = '#a8bcab';
+  cheminee(X - 12, base - 44, 4, 7, '#b9b4a6', '#968f80');
+  murBardeaux(X - 22, base - 27, 44, 25, wall, wallD); ombre(X - 22, base - 27, 44, 1);
+  for (const c of [X - 22, X + 21]) { rect(c, base - 27, 1, 25, green); rect(c + .5, base - 27, .5, 25, greenD); }
+  toit(X - 24, base - 28, 48, 12.5, .15, .15, roof, roofD, roofL); rect(X - 22, base - 41, 44, .5, roofL); rect(X - 24, base - 28, 48, 1, green); rect(X - 24, base - 27.5, 48, .5, greenD);
+  // sous la galerie: l'ombre, deux fenêtres à guillotine et la porte verte vitrée
+  ombre(X - 22, base - 17, 44, 7);
+  carreaux(X - 15, base - 14, 5, 8, 2, 2, night, green); carreaux(X + 11, base - 14, 5, 8, 2, 2, night, green);
+  if (night) lueur(X, base - 11, 7);
+  rect(X - 3.5, base - 16, 7, 13, greenD); porte(X - 3, base - 15.5, 6, 12.5, green, greenL, night ? '#ffd860' : '#9cc4dc', '#e8d8a0');
+  // le toit de la galerie, ses poteaux à équerres, son plancher de planches
+  toit(X - 27, base - 18, 60, 4.5, 1.1, 1.1, roof, roofD, roofL); rect(X - 27, base - 18, 60, 1, green); rect(X - 27, base - 17.5, 60, .5, greenD);
+  for (const px of [X - 25.5, X - 8, X + 6, X + 20, X + 30.5]) { rect(px, base - 17, 1.5, 14, green); rect(px + 1, base - 17, .5, 14, greenD); FIL(g, px - 1.5, base - 16.5, px, base - 14.5, green); FIL(g, px + 3, base - 16.5, px + 1.5, base - 14.5, green); }
+  rect(X - 27, base - 3, 59.5, 1, '#aaa598'); rect(X - 27, base - 2, 59.5, .5, '#7e7a6e'); for (let x = X - 25; x < X + 32; x += 2) rect(x, base - 3, .5, 1, '#8c887b');
+  rect(X - 26, base - 1.5, 57.5, 1.5, '#33332f'); for (let x = X - 25; x < X + 31; x += 6) rect(x, base - 1.5, 2, 1.5, '#b4b0a4');
+  // l'érable au gros tronc pâle, devant le bout de la galerie
+  const E = night ? ['#5a5a70', '#40405a', '#6a6a80'] : ['#a89c8a', '#80745f', '#c4baa8'], pal = G.pal;
+  for (let q = 0; q < 24; q += .5) { const w = 2.5 + Math.max(0, 3 - q) * .5; rect(X + 26.5 - w / 2, base - q - .5, w, .5, E[0]); rect(X + 26.5 + w / 2 - .5, base - q - .5, .5, .5, E[1]); if (hsh(q * 7) % 3 === 0) rect(X + 26 - (hsh(q * 3) % 3) * .5, base - q - .5, .5, .5, hsh(q) & 1 ? E[1] : E[2]); }
+  FIL(g, X + 26, base - 20, X + 20, base - 29, E[0], 1); FIL(g, X + 27, base - 20, X + 33, base - 29, E[1], 1);
+  G.bg.feuillage(g, [[X + 19, base - 28, 5], [X + 34, base - 28, 5], [X + 26, base - 27, 6], [X + 20, base - 34, 6], [X + 33, base - 34, 6], [X + 26.5, base - 38, 7]], pal.leaf, pal.leafD, G.bg.leafL, 31);
 }
-// La maison bleue des soirées de danse: bardeaux bleu foncé, toit gris, lucarne, petite galerie blanche, volets à fronton
+// La maison bleue des soirées de danse: déclin bleu foncé, toit gris, lucarne à volets, cheminée de brique, petite galerie
+// blanche à colonnes, volets blancs et frontons cintrés, deux cèdres taillés en boule
 function drawMaisonBleue(X, base, night) {
-  const wall = '#2f4b68', wallD = '#27405a', trim = '#f4f4f0', roof = '#868d8b', roofD = '#757c7a';
-  rect(X - 30, base - 2, 60, 2, '#dcdcd4');
-  murH(X - 29, base - 24, 58, 22, wall, wallD, 2);
-  rect(X - 29, base - 24, 1, 22, trim); rect(X + 28, base - 24, 1, 22, trim);
-  versant(X - 31, base - 24, 62, 14, roof, roofD, .12); rect(X - 31, base - 25, 62, 1, trim);
-  rect(X - 6, base - 43, 4, 5, '#8f4a3a'); rect(X - 7, base - 44, 6, 1, '#6f382c');
-  rect(X + 5, base - 34, 14, 6, wall); rect(X + 4, base - 36, 16, 2, roofD); rect(X + 4, base - 35, 16, 1, trim);
-  fenetre(X + 10, base - 33, 4, 4, night); rect(X + 7, base - 34, 2, 6, trim); rect(X + 15, base - 34, 2, 6, trim);
-  const fen = (fx, w) => { fenetre(fx, base - 16, w, 8, night); rect(fx - 4, base - 17, 2, 10, trim); rect(fx + w + 2, base - 17, 2, 10, trim); rect(fx - 3, base - 19, w + 6, 1, trim); };
-  fen(X - 23, 4); fen(X + 4, 6); fen(X + 19, 5);
-  rect(X - 9, base - 15, 5, 12, trim); rect(X - 8, base - 14, 3, 4, night ? '#ffd860' : '#c8dcea'); rect(X - 5, base - 8, 1, 1, '#999');
-  for (let r = 0; r < 3; r++) rect(X - 16 + r, base - 20 - r, 18 - r * 2, 1, r % 2 ? roofD : roof);
-  rect(X - 16, base - 19, 18, 1, trim); rect(X - 15, base - 18, 1, 15, trim); rect(X, base - 18, 1, 15, trim);
-  rect(X - 14, base - 8, 4, 1, trim); rect(X - 3, base - 8, 3, 1, trim);
-  for (const bx of [X - 14, X - 12, X - 3, X - 1]) rect(bx, base - 7, 1, 4, trim);
-  rect(X - 16, base - 3, 18, 1, '#e9e9e2');
-  DISC(g, X - 13, base - 5, 3, 6, '#2f5a3a'); DISC(g, X - 1, base - 6, 3, 7, '#2f5a3a');
+  const wall = '#33506e', wallD = '#263d56', trim = '#f4f4f0', trimD = '#cfd2d2', roof = '#8a918f', roofD = '#6d7472', roofL = '#a0a7a4';
+  rect(X - 30, base - 2, 60, 2, '#dcdcd4'); rect(X - 30, base - 1, 60, .5, '#bcbcb4');
+  cheminee(X + 13, base - 45, 4, 8, '#9a4a3a', '#743528');
+  murH(X - 29, base - 24, 58, 22, wall, wallD, 3); for (let q = 2; q < 22; q += 3) rect(X - 29, base - 24 + q, 58, .5, '#3e5d7c'); ombre(X - 29, base - 24, 58, 1.5);
+  for (const c of [X - 29, X + 28]) { rect(c, base - 24, 1, 22, trim); rect(c + .5, base - 24, .5, 22, trimD); }
+  toit(X - 31, base - 25, 62, 14.5, .12, .12, roof, roofD, roofL); rect(X - 29.5, base - 40, 59, .5, roofL); rect(X - 31, base - 25, 62, 1, trim); rect(X - 31, base - 24.5, 62, .5, trimD);
+  // la lucarne à toit plat, sa petite fenêtre et ses volets
+  murH(X - 1, base - 34, 15, 6.5, wall, wallD, 3); toit(X - 2.5, base - 34.5, 18, 3, .2, .2, roof, roofD, roofL); rect(X - 2.5, base - 35, 18, 1, trim); rect(X - 2.5, base - 34.5, 18, .5, trimD); ombre(X - 1, base - 34, 15, .5);
+  carreaux(X + 3.5, base - 32.5, 6, 3.5, 2, 1, night, trim); volet(X + .5, base - 33.5, 2, 5.5, trim, trimD); volet(X + 10.5, base - 33.5, 2, 5.5, trim, trimD);
+  // les fenêtres: volets à lattes et fronton cintré
+  const fen = (fx, w, n) => {
+    carreaux(fx, base - 16, w, 8, n, 3, night, trim);
+    volet(fx - 3.5, base - 17, 2, 10, trim, trimD); volet(fx + w + 1.5, base - 17, 2, 10, trim, trimD);
+    for (let q = 0; q < 2; q += .5) rect(fx - 3 + q * q * 1.1, base - 18 - q, w + 6 - q * q * 2.2, .5, q ? trim : trimD);
+  };
+  fen(X - 24, 5, 2); fen(X + 5, 6, 3); fen(X + 19, 5, 3);
+  // la galerie: porte blanche vitrée, deux paires de colonnes, balustres
+  ombre(X - 14, base - 18, 14, 13);
+  if (night) lueur(X - 6, base - 11, 7);
+  rect(X - 9.5, base - 16, 6, 13, trimD); porte(X - 9, base - 15.5, 5, 12.5, trim, trimD, night ? '#ffd860' : '#a8c8dc', '#8a7040');
+  toit(X - 17, base - 19.5, 19, 4, 1.4, 1.4, roof, roofD, roofL); rect(X - 17, base - 20, 19, 1.5, trim); rect(X - 17, base - 19, 19, .5, trimD);
+  for (const px of [X - 15.5, X - 13.5, X - 2.5, X - .5]) { rect(px, base - 18.5, 1, 15.5, trim); rect(px + .5, base - 18.5, .5, 15.5, trimD); }
+  for (const [a, b] of [[X - 12.5, X - 10], [X - 3.5, X - 2]]) rect(a, base - 8, b - a, .5, trim);
+  rect(X - 15, base - 8, 5, .5, trim); rect(X - 15, base - 4, 5, .5, trim); for (let x = X - 14.5; x < X - 10; x += 1) rect(x, base - 8, .5, 4, trim);
+  rect(X - 17, base - 3, 19, 1, '#f0f0ea'); rect(X - 17, base - 2, 19, .5, trimD); rect(X - 9.5, base - 2, 6, 1, trim); rect(X - 10, base - 1, 7, 1, trimD);
+  // les cèdres en boule et les rocailles
+  const V = night ? ['#1c3a34', '#12282a', '#28504a'] : ['#2f5f3a', '#21472b', '#4a8450'];
+  for (const [cx, h] of [[X - 14, 6], [X + 2.5, 7]]) { ROND(g, cx, base - h, 3.5, h, V[1]); ROND(g, cx - .5, base - h - .5, 2.8, h - 1, V[0]); for (let i = 0; i < 26; i++) { const a = hsh(i * 7 + h) % 63 / 10, q = (hsh(i * 3 + h) % 10) / 10; rect(cx + Math.cos(a) * 3 * q, base - h + Math.sin(a) * (h - 1) * q, .5, .5, i % 3 ? V[2] : V[1]); } }
+  for (let i = 0; i < 9; i++) { const cx = X + 7 + i * 2.4; ROND(g, cx, base - 1.2, 1.6, 1.6, i % 2 ? V[0] : V[2]); rect(cx - .5, base - 2, .5, .5, i % 3 ? '#e8c0d0' : '#f4e8a0'); }
 }
 // La ferme: la remise et la grande grange blanches à toit sombre, l'éolienne derrière, la maison sombre à pignon et sa galerie
 function drawFermeBlanche(X, base, night) {
-  const wall = '#eef0ea', wallD = '#d6dad0', roof = '#3a3b40', roofD = '#2e2f33', trim = '#ffffff', dark = '#5b4638', darkD = '#4d3b2f', fer = '#8f969b';
-  LN(g, X - 14, base - 28, X - 10, base - 50, fer); LN(g, X - 4, base - 28, X - 8, base - 50, fer);
-  for (let y = base - 32; y > base - 48; y -= 5) rect(X - 12, y, 7, 1, fer);
-  CIRC(g, X - 9, base - 54, 5, fer);
-  for (let a = 0; a < 6; a++) LN(g, X - 9, base - 54, X - 9 + Math.round(Math.cos(a * 1.047) * 5), base - 54 + Math.round(Math.sin(a * 1.047) * 5), fer);
-  rect(X - 3, base - 55, 4, 2, fer);
-  murH(X - 56, base - 12, 22, 12, wall, wallD); versant(X - 57, base - 12, 24, 5, roof, roofD, .8); rect(X - 57, base - 13, 24, 1, trim);
-  rect(X - 51, base - 9, 10, 9, '#d9dcd4'); rect(X - 46, base - 9, 1, 9, '#b9bdb4');
-  murH(X - 34, base - 16, 36, 16, wall, wallD); versant(X - 36, base - 16, 40, 12, roof, roofD, .5); rect(X - 36, base - 17, 40, 1, trim);
-  rect(X - 22, base - 12, 12, 12, '#d9dcd4'); rect(X - 16, base - 12, 1, 12, '#b9bdb4');
-  fenetre(X - 30, base - 11, 3, 3, false); fenetre(X - 5, base - 11, 3, 3, false);
+  const wall = '#eef0ea', wallD = '#d2d6cc', roof = '#43444b', roofD = '#2e2f35', roofL = '#565861', trim = '#ffffff', trimD = '#cdd0ca', dark = '#5f493a', darkD = '#4a382b', fer = '#8f969b', ferD = '#6f767b';
+  // l'éolienne: quatre pieds en treillis, la roue à pales, la queue
+  for (const k of [-1, 1]) { FIL(g, X - 9 + k * 5.5, base - 26, X - 9 + k * 1, base - 52, k < 0 ? fer : ferD, 1); FIL(g, X - 9 + k * 2, base - 26, X - 9, base - 52, ferD); }
+  for (let y = base - 30, q = 0; y > base - 50; y -= 4, q++) { const d = 5 - (base - 28 - y) * .18, e = d - .7; rect(X - 9 - d, y, d * 2, .5, fer); FIL(g, X - 9 - d, y, X - 9 + e, y - 4, ferD); FIL(g, X - 9 + d, y, X - 9 - e, y - 4, ferD); }
+  for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8; FIL(g, X - 9 + Math.cos(t) * 2, base - 54 + Math.sin(t) * 2, X - 9 + Math.cos(t) * 5.5, base - 54 + Math.sin(t) * 5.5, a % 2 ? fer : '#b0b6ba', .5); }
+  ROND(g, X - 9, base - 54, 1.2, 1.2, ferD); FIL(g, X - 8, base - 54, X - 1, base - 54, ferD); FORME(g, [[X - 3, base - 54], [X + 1, base - 56.5], [X + 1, base - 51.5]], fer, true);
+  // la remise et la grande grange
+  const grange = (x, y, w, h, n, fuite) => { murV(x, y, w, h, wall, wallD, 3); ombre(x, y, w, 1); for (const c of [x, x + w - .5]) rect(c, y, .5, h, trim); toit(x - 1.5, y - .5, w + 3, n, fuite, fuite, roof, roofD, roofL); rect(x - 1.5, y - .5, w + 3, .5, trim); };
+  const portes = (x, y, w, h) => { rect(x - .5, y - .5, w + 1, h + .5, trim); murV(x, y, w, h, '#d9dcd4', '#bcc0b6', 3); rect(x + w / 2 - .25, y, .5, h, '#8e938a'); for (const k of [0, w / 2]) FIL(g, x + k + .5, y + h - 1, x + k + w / 2 - .5, y + 1, '#c4c8be', .5); rect(x - 2, y - 1.5, w + 4, .5, ferD); rect(x + w / 2 - 1.5, y + h / 2, .5, 1.5, ferD); };
+  grange(X - 56, base - 12, 22, 12, 5.5, .8); portes(X - 51, base - 9, 10, 9);
+  grange(X - 34, base - 16, 36, 16, 12.5, .5); portes(X - 22, base - 12, 12, 12);
+  for (const fx of [X - 31, X - 5.5]) { rect(fx - .5, base - 11.5, 4.5, 4, trim); rect(fx, base - 11, 3.5, 3, night ? '#2a3450' : '#8fb0c4'); rect(fx + 1.5, base - 11, .5, 3, trim); }
+  rect(X - 18, base - 30, 3, 2.5, wall); toit(X - 19, base - 30, 5, 2, 1, 1, roof, roofD, roofL); rect(X - 17.5, base - 29.5, 2, .5, '#9a9e96'); rect(X - 17.5, base - 28.5, 2, .5, '#9a9e96');   // l'aérateur
+  // la maison sombre
   const hx = X + 24;
-  murH(hx - 9, base - 24, 18, 24, dark, darkD, 2); pignon(hx - 10, base - 24, 20, dark, darkD, trim);
-  rect(hx + 3, base - 36, 2, 5, '#8f4a3a');
-  fenetre(hx - 6, base - 21, 3, 5, night); fenetre(hx + 3, base - 21, 3, 5, night); fenetre(hx - 6, base - 11, 3, 6, night); fenetre(hx + 3, base - 11, 3, 6, night);
-  rect(hx - 1, base - 30, 2, 3, night ? '#ffd860' : '#9cc4dc');
-  rect(hx + 9, base - 13, 12, 2, roof); rect(hx + 9, base - 11, 12, 1, trim); rect(hx + 14, base - 10, 1, 9, trim); rect(hx + 20, base - 10, 1, 9, trim);
-  rect(hx + 9, base - 5, 12, 1, trim); for (let x = hx + 10; x < hx + 20; x += 2) rect(x, base - 4, 1, 3, trim);
-  rect(hx + 9, base - 1, 12, 1, trim);
+  cheminee(hx + 3, base - 38, 2.5, 8, '#9a5040', '#74382a');
+  murBardeaux(hx - 9, base - 24, 18, 24, dark, darkD);
+  for (let q = 0; q < 10; q += .5) { const d = 9.5 - q * 1.02; if (d < .5) break; rect(hx - d, base - 24.5 - q, d * 2, .5, q % 2 >= 1.5 ? darkD : dark); }
+  for (const k of [-1, 1]) FIL(g, hx, base - 34, hx + k * 11, base - 23, trim, 1);
+  for (const c of [hx - 9, hx + 8.5]) rect(c, base - 23, .5, 23, trimD);
+  for (const fx of [hx - 6.5, hx + 3]) { carreaux(fx, base - 21, 3.5, 5.5, 2, 2, night, trim); carreaux(fx, base - 11, 3.5, 6, 2, 2, night, trim); }
+  carreaux(hx - 1.5, base - 30, 3, 3, 2, 1, night, trim); rect(hx - 1.75, base - 11.5, 4, 11.5, trimD); porte(hx - 1.25, base - 11, 3, 11, '#7a5a44', '#5a4030', night ? '#ffd860' : '#8fb8d2');
+  ombre(hx + 9, base - 12, 12, 9); toit(hx + 8.5, base - 12, 13.5, 2.5, .2, 1, roof, roofD, roofL); rect(hx + 8.5, base - 12, 13.5, 1, trim);
+  for (const px of [hx + 14, hx + 20.5]) rect(px, base - 11, 1, 10, trim); rect(hx + 9, base - 5.5, 12, .5, trim); rect(hx + 9, base - 2, 12, .5, trim); for (let x = hx + 9.5; x < hx + 20.5; x += 1.5) rect(x, base - 5.5, .5, 4, trim); rect(hx + 9, base - 1, 13, 1, '#b8b4a8');
 }
 // La maison aux deux lucarnes (photo de janvier 1959): toit raide, galerie à garde-corps, grange de planches à gauche,
 // rallonge à droite, grand arbre devant
 function drawMaisonLucarnes(X, base, night) {
-  const wall = '#eceee8', wallD = '#d4d8cf', roof = '#4a4d54', roofD = '#3d4046', trim = '#ffffff', grey = '#a3a49c', greyD = '#8c8d86', pal = G.pal;
+  const wall = '#eceee8', wallD = '#d0d4ca', roof = '#50535b', roofD = '#393c43', roofL = '#666a73', trim = '#ffffff', trimD = '#c9ccc6', grey = '#a3a49c', greyD = '#85867e', greyL = '#b6b7ae', pal = G.pal;
+  // la vieille grange de planches grises et sa rallonge
   const bx = X - 38;
-  murV(bx - 12, base - 13, 24, 13, grey, greyD); pignon(bx - 13, base - 13, 26, grey, greyD, '#6d6e68');
-  rect(bx + 2, base - 9, 8, 9, '#6f6a62'); murV(bx + 12, base - 7, 7, 7, grey, greyD); rect(bx + 12, base - 8, 8, 1, '#6d6e68');
-  murV(X - 16, base - 36, 36, 9, wall, wallD, 2); versant(X - 18, base - 36, 40, 5, roof, roofD, .4); rect(X - 18, base - 37, 40, 1, trim);
-  rect(X + 8, base - 46, 3, 5, '#8f4a3a');
-  murH(X - 18, base - 16, 40, 16, wall, wallD); versant(X - 20, base - 16, 44, 12, roof, roofD, .3); rect(X - 20, base - 17, 44, 1, trim);
-  for (const lx of [X - 11, X + 8]) { rect(lx, base - 25, 6, 6, wall); pignon(lx - 1, base - 25, 8, roof, roofD, trim); rect(lx + 2, base - 24, 2, 4, night ? '#ffd860' : '#9cc4dc'); }
-  rect(X - 17, base - 15, 38, 12, '#3a4046');
-  rect(X - 1, base - 14, 5, 11, wall); rect(X, base - 13, 3, 4, night ? '#ffd860' : '#9cc4dc');
-  fenetre(X - 10, base - 13, 4, 6, night); fenetre(X + 10, base - 13, 4, 6, night);
-  for (const px of [X - 18, X - 4, X + 6, X + 20]) rect(px, base - 16, 1, 13, trim);
-  rect(X - 17, base - 7, 13, 1, trim); rect(X + 7, base - 7, 13, 1, trim);
-  for (let x = X - 16; x < X - 4; x += 2) rect(x, base - 6, 1, 3, trim);
-  for (let x = X + 8; x < X + 20; x += 2) rect(x, base - 6, 1, 3, trim);
-  rect(X - 19, base - 3, 42, 1, '#e3e5de'); rect(X - 18, base - 2, 40, 2, '#2f3338'); rect(X - 2, base - 2, 7, 1, '#e3e5de'); rect(X - 3, base - 1, 9, 1, '#f0f1ec');
-  murV(X + 22, base - 10, 12, 10, '#dcded6', '#c1c4bb');
-  for (let i = 0; i < 13; i++) rect(X + 22 + i, base - 15 + Math.round(i * .4), 1, 2, roof);
-  for (let i = 0; i < 12; i++) rect(X + 22 + i, base - 13 + Math.round(i * .4), 1, 3 - Math.round(i * .4) + 1, '#dcded6');
-  rect(X + 27, base - 7, 3, 1, '#9cc4dc'); rect(X + 28, base - 8, 1, 3, '#9cc4dc');
-  rect(X - 26, base - 30, 2, 30, '#5a4632'); rect(X - 26, base - 6, 2, 6, '#e9e6dc');
-  DISC(g, X - 25, base - 38, 10, 9, pal.leafD); DISC(g, X - 28, base - 41, 7, 6, pal.leaf);
+  murV(bx - 12, base - 13, 24, 13, grey, greyD, 3); for (let i = 0; i < 14; i++) rect(bx - 12 + (hsh(i * 7) % 24), base - 12 + (hsh(i * 3) % 10), .5, 2, i % 2 ? greyL : greyD);
+  for (let q = 0; q < 11; q += .5) { const d = 12.5 - q * 1.15; if (d < .5) break; rect(bx - d, base - 13.5 - q, d * 2, .5, grey); for (let x = bx - 12 + 1; x < bx + d; x += 1.5) if (x > bx - d) rect(x, base - 13.5 - q, .5, .5, greyD); }
+  for (const k of [-1, 1]) FIL(g, bx, base - 24.5, bx + k * 14, base - 12, '#66675f', 1.5);
+  rect(bx - 2, base - 19, 4, 4, '#5a5650'); rect(bx - 2, base - 19, 4, .5, greyL); rect(bx + 1.5, base - 10, 9, 10, greyL); rect(bx + 2, base - 9.5, 8, 9.5, '#4a4640'); rect(bx + 2, base - 9.5, 8, 1, '#38342f');
+  murV(bx + 12, base - 7, 7, 7, grey, greyD, 3); rect(bx + 11.5, base - 8, 8, 1, '#66675f');
+  // le haut de la maison en retrait, la cheminée
+  cheminee(X + 8, base - 47, 3.5, 6, '#9a5040', '#74382a');
+  murV(X - 16, base - 36, 36, 9, wall, wallD, 3); toit(X - 18, base - 37, 40, 5, .4, .4, roof, roofD, roofL); rect(X - 18, base - 37, 40, 1, trim); ombre(X - 16, base - 36, 36, 1);
+  murH(X - 18, base - 16, 40, 16, wall, wallD); toit(X - 20, base - 17, 44, 12.5, .3, .3, roof, roofD, roofL); rect(X - 20, base - 17, 44, 1, trim); rect(X - 20, base - 16.5, 44, .5, trimD);
+  // les deux lucarnes à pignon
+  for (const lx of [X - 11.5, X + 7.5]) {
+    rect(lx, base - 25, 7, 6.5, wall); for (let q = 0; q < 4; q += .5) rect(lx + 3.5 - (3.5 - q), base - 25.5 - q, (3.5 - q) * 2, .5, wall);
+    for (const k of [-1, 1]) { FIL(g, lx + 3.5, base - 29.5, lx + 3.5 + k * 5, base - 24.5, trim, 1); FIL(g, lx + 3.5, base - 30.5, lx + 3.5 + k * 5, base - 25.5, roofD); }
+    carreaux(lx + 2, base - 24, 3, 4, 2, 2, night, trim);
+  }
+  // sous la galerie: la porte et deux fenêtres, dans l'ombre
+  rect(X - 17, base - 15.5, 38, 12.5, '#444a52'); for (let q = 1; q < 12; q += 1.5) rect(X - 17, base - 15.5 + q, 38, .5, '#3a4047');
+  if (night) lueur(X + 1.5, base - 11, 7);
+  rect(X - 1.5, base - 14.5, 6, 11.5, trimD); porte(X - 1, base - 14, 5, 11, wall, wallD, night ? '#ffd860' : '#9cc4dc', '#8a7040');
+  carreaux(X - 11, base - 13, 5, 7, 2, 2, night, trim); carreaux(X + 11, base - 13, 5, 7, 2, 2, night, trim);
+  for (const px of [X - 18, X - 4.5, X + 6.5, X + 20]) { rect(px, base - 16, 1, 13, trim); rect(px + .5, base - 16, .5, 13, trimD); rect(px - .5, base - 16, 2, .5, trim); }
+  for (const [a, b] of [[X - 17, X - 4.5], [X + 7.5, X + 20]]) { rect(a, base - 7.5, b - a, .5, trim); rect(a, base - 3.5, b - a, .5, trim); for (let x = a + .5; x < b; x += 1.5) rect(x, base - 7.5, .5, 4, trim); }
+  rect(X - 19, base - 3, 42, 1, '#eceee6'); rect(X - 19, base - 2, 42, .5, '#b8bab2'); rect(X - 18, base - 1.5, 40, 1.5, '#2f3338'); for (let x = X - 17; x < X + 22; x += 2) rect(x, base - 1.5, .5, 1.5, '#4a4e54');
+  rect(X - 2, base - 2, 7, 1, '#f4f5f0'); rect(X - 3, base - 1, 9, 1, '#dcddd6');
+  // la rallonge en appentis
+  FORME(g, [[X + 22, base - 14], [X + 35, base - 9], [X + 35, base], [X + 22, base]], '#dcded6', true); for (let x = X + 23.5; x < X + 35; x += 1.5) rect(x, base - 13.5 + (x - X - 22) * .385, .5, 13.5 - (x - X - 22) * .385, '#c1c4bb');
+  FIL(g, X + 22, base - 15, X + 36, base - 9.5, roof, 1.5); carreaux(X + 27, base - 7.5, 3, 3, 2, 2, night, trim);
+  // le grand arbre
+  const E = G.bg.ecorce;
+  for (let q = 0; q < 32; q += .5) { const w = 2 + Math.max(0, 4 - q) * .4; rect(X - 25 - w / 2, base - q - .5, w, .5, E[0]); rect(X - 25 + w / 2 - .5, base - q - .5, .5, .5, E[1]); if (hsh(q * 5) % 4 === 0) rect(X - 25.5, base - q - .5, .5, .5, E[2]); }
+  FIL(g, X - 25, base - 25, X - 32, base - 35, E[0], 1); FIL(g, X - 25, base - 27, X - 18, base - 37, E[1], 1); FIL(g, X - 25, base - 21, X - 30, base - 27, E[1], .5);
+  G.bg.feuillage(g, [[X - 33, base - 35, 5.5], [X - 17.5, base - 36, 5.5], [X - 25, base - 35, 6.5], [X - 31, base - 43, 6.5], [X - 19, base - 43, 6.5], [X - 25, base - 48, 7.5]], pal.leaf, pal.leafD, G.bg.leafL, 47);
 }
 // Les foins: la charrette chargée et son cheval, de profil
-function drawFoins(X, base) {
-  const hay = '#d8b85a', hayD = '#c4a348', wood = '#8a6a44', horse = '#4a3628';
-  DISC(g, X - 10, base - 15, 15, 8, hay); DISC(g, X - 17, base - 12, 9, 5, hay); DISC(g, X - 3, base - 13, 8, 6, hay);
-  for (let i = 0; i < 18; i++) rect(X - 23 + (hsh(i * 7 + 2) % 27), base - 21 + (hsh(i * 13) % 12), 2, 1, hayD);
-  rect(X - 26, base - 8, 30, 2, wood); rect(X - 26, base - 12, 1, 4, wood); rect(X + 3, base - 12, 1, 4, wood);
-  for (const wx of [X - 20, X - 2]) { CIRC(g, wx, base - 4, 4, '#6b5234'); LN(g, wx - 3, base - 4, wx + 3, base - 4, wood); LN(g, wx, base - 7, wx, base - 1, wood); }
-  LN(g, X + 4, base - 7, X + 10, base - 8, wood);
-  rect(X + 9, base - 13, 13, 6, horse); rect(X + 8, base - 12, 1, 7, '#3a2a1f');
-  for (const lx of [X + 10, X + 13, X + 18, X + 20]) rect(lx, base - 7, 2, 7, horse);
-  rect(X + 19, base - 18, 4, 6, horse); rect(X + 21, base - 20, 6, 4, horse); rect(X + 21, base - 21, 1, 1, horse); rect(X + 26, base - 17, 1, 1, horse);
-  rect(X + 18, base - 17, 1, 5, '#3a2a1f'); rect(X + 24, base - 19, 1, 1, '#f4efe0');
+function drawFoins(X, base, night) {
+  const F = night ? ['#8a7a4e', '#6a5c3c', '#a89662'] : ['#d8b85a', '#b8963e', '#ecd488'], wood = '#8a6a44', woodD = '#644a2c';
+  // la charge: un gros tas ébouriffé qui déborde des ridelles
+  FORME(g, [[X - 27, base - 9], [X - 28, base - 14], [X - 24, base - 19], [X - 17, base - 23], [X - 9, base - 24.5], [X - 2, base - 22], [X + 4, base - 17], [X + 6, base - 12], [X + 5, base - 8.5], [X - 10, base - 8]], F[1]);
+  FORME(g, [[X - 26, base - 11], [X - 26, base - 15], [X - 22, base - 19.5], [X - 16, base - 22.5], [X - 9, base - 23.5], [X - 3, base - 21], [X + 2, base - 16.5], [X + 2, base - 12], [X - 10, base - 10]], F[0]);
+  for (let i = 0; i < 150; i++) { const a = X - 26 + (hsh(i * 7 + 2) % 60) / 2, t = (a - X + 10.5) / 17, h = 14.5 * Math.sqrt(Math.max(0, 1 - t * t)), y = base - 9 - (hsh(i * 13) % 100) / 100 * h, k = (hsh(i * 5) % 3) - 1; FIL(g, a, y, a + 1.5, y + k * .7, i % 3 === 0 ? F[2] : i % 3 === 1 ? F[1] : F[0]); }
+  for (let i = 0; i < 22; i++) { const a = X - 27 + i * 1.5; FIL(g, a, base - 9.5, a + (hsh(i) % 3 - 1), base - 7 + (hsh(i * 3) % 4) / 2, i % 2 ? F[0] : F[2]); }
+  // la charrette: ridelles, plancher, roues à rayons, brancards
+  rect(X - 27, base - 9, 32, 1.5, wood); rect(X - 27, base - 8, 32, .5, woodD); for (const rx of [X - 26.5, X + 3.5]) { FIL(g, rx, base - 9, rx + (rx < X - 10 ? -1.5 : 1.5), base - 17, wood, 1); }
+  for (const wx of [X - 19.5, X - 1.5]) { for (let a = 0; a < 48; a++) { const t = a * Math.PI / 24; rect(wx + Math.cos(t) * 4 - .25, base - 4.5 + Math.sin(t) * 4 - .25, .5, .5, '#3e2e1c'); rect(wx + Math.cos(t) * 3.5 - .25, base - 4.5 + Math.sin(t) * 3.5 - .25, .5, .5, wood); } for (let a = 0; a < 4; a++) { const t = a * Math.PI / 4 + .2; FIL(g, wx - Math.cos(t) * 3, base - 4.5 - Math.sin(t) * 3, wx + Math.cos(t) * 3, base - 4.5 + Math.sin(t) * 3, woodD); } ROND(g, wx, base - 4.5, 1, 1, '#3e2e1c'); }
+  FIL(g, X + 5, base - 7.5, X + 19, base - 9, woodD, .5);
+  // le cheval de trait
+  const h = night ? '#3a2c30' : '#5a4030', hD = night ? '#281e24' : '#3c2a1e', hL = night ? '#4a3a3e' : '#745440', cr = '#241812';
+  for (const [a, b, c] of [[11, 10.5, 11.5], [20, 20.5, 19.5]]) { FIL(g, X + a, base - 7, X + b, base - 3.5, hD, 1.5); FIL(g, X + b, base - 3.5, X + c, base - .5, hD, 1); rect(X + c - .5, base - 1, 1.5, 1, cr); }
+  FORME(g, [[X + 8.5, base - 12], [X + 11, base - 14], [X + 15, base - 13], [X + 19, base - 14], [X + 22, base - 12.5], [X + 22, base - 8.5], [X + 19, base - 6.5], [X + 14, base - 6], [X + 10.5, base - 6.5], [X + 8.5, base - 9]], h);
+  FORME(g, [[X + 18, base - 13], [X + 20.5, base - 18], [X + 22.5, base - 20.5], [X + 24.5, base - 19], [X + 24, base - 15], [X + 22.5, base - 10]], h);
+  FORME(g, [[X + 22, base - 20.5], [X + 24, base - 21.5], [X + 26, base - 19.5], [X + 28.5, base - 16.5], [X + 28, base - 14.5], [X + 26, base - 15], [X + 23.5, base - 16.5]], h);
+  FORME(g, [[X + 21.8, base - 20.5], [X + 22, base - 23], [X + 23.5, base - 21]], h, true);
+  FIL(g, X + 10, base - 13.2, X + 18, base - 13, hL); FORME(g, [[X + 11, base - 8], [X + 16, base - 7.5], [X + 20.5, base - 8.5], [X + 18, base - 6.5], [X + 13, base - 6]], hD);
+  for (const [a, b, c] of [[9.5, 9.5, 10], [18.5, 18.5, 18.5]]) { FIL(g, X + a, base - 8, X + b, base - 4, h, 2); FIL(g, X + b, base - 4, X + c, base - 1, h, 1); rect(X + c - 1, base - 2, 2, 1, '#e8e0d0'); rect(X + c - 1, base - 1, 2, 1, cr); }
+  for (let q = 0; q < 8; q += .5) rect(X + 18.5 + q * .42 - (hsh(q * 2) % 2) * .5, base - 13 - q, 1.5, .5, cr);   // la crinière
+  FORME(g, [[X + 9, base - 13], [X + 7, base - 11.5], [X + 6.5, base - 7], [X + 7.5, base - 4], [X + 8.5, base - 8]], cr);
+  rect(X + 25, base - 19, .5, .5, '#f4efe0'); rect(X + 25.5, base - 19, .5, .5, '#0a0808'); rect(X + 27.5, base - 16, .5, .5, cr); FIL(g, X + 26, base - 20, X + 27, base - 15, '#8a6a44'); FIL(g, X + 24, base - 17, X + 27.5, base - 16.5, '#8a6a44');
+  FORME(g, [[X + 19, base - 14], [X + 21, base - 14.5], [X + 22.5, base - 10], [X + 21, base - 8.5], [X + 20.5, base - 11]], '#8a6034'); FIL(g, X + 20, base - 11, X + 5, base - 8, '#6a4a28');   // le collier et les traits
 }
 
 // petite police 3x5 en pixels, pour le texte peint sur le décor (il reste derrière les personnages)
@@ -2987,10 +3190,10 @@ function pixTxt(s, x, y, col) {
 }
 function drawDecor(cx, cy) {
   const lev = G.lev, bg = G.bg, pal = G.pal;
-  const poles = [];
+  const poles = []; LUEURS.length = 0;
   for (const d of lev.decor) {
     const X = Math.round(d.x - cx);
-    if (X < -60 || X > W + 60) { if (d.k === 'poteau') poles.push(d); continue; }
+    if (X < -100 || X > W + 100) { if (d.k === 'poteau') poles.push(d); continue; }
     const base = Math.round(gyAt(lev, d.x) - cy);
     switch (d.k) {
       case 'poteau': poles.push(d); rect(X, base - 38, 2, 38, '#5a3a22'); rect(X - 4, base - 34, 10, 1, '#5a3a22');
@@ -3000,14 +3203,14 @@ function drawDecor(cx, cy) {
       case 'feuillu': spr(bg.feuillu, X - 10, base - 26); break;
       case 'pommier': spr(bg.pommier, X - 12, base - 28); break;
       case 'maison': drawHouse(X, base + 2, d.style, pal.night); break;
-      case 'ferme': drawBarn(X, base + 2); break;
+      case 'ferme': pose('grange', drawBarn, X, base + 2, pal.night); break;
       case 'rang': {   // posé sur un terre-plein: à la hauteur du point le plus haut de son terrain, le creux rempli de terre dessous
         const b = RANG.find(q => q.id === d.id); if (!b) break;
         let hi = 1e9, lo = -1e9;
         for (let k = -d.l; k <= d.l; k += 4) { const v = gyAt(lev, d.x + k); if (v < hi) hi = v; if (v > lo) lo = v; }
         const by = Math.round((b.roule ? gyAt(lev, d.x) : hi) - cy) + 2;
         if (!b.roule && lo - hi > 2) { rect(X - d.l, by - 1, d.l * 2, Math.round(lo - hi) + 3, pal.dirt); rect(X - d.l, by - 1, d.l * 2, 1, pal.grass); }
-        b.dessin(X, by, pal.night);
+        pose(b.id, b.dessin, X, by, pal.night);
         break;
       }
       case 'panneau':
@@ -3073,16 +3276,23 @@ function drawGround(cx, cy) {
     }
     g.fill();
   };
-  couche(5, undefined, pal.dirt); couche(5, 2, pal.dirtD); couche(34, undefined, pal.dirtD);
+  // sous le chemin: l'accotement de terre, le talus d'herbe, le creux du fossé, pis le champ jusqu'au bas de l'image
+  couche(5, undefined, pal.pre); couche(5, 1.5, pal.dirt); couche(6.5, 1.5, pal.dirtD);
+  couche(8, 5, pal.fosse); couche(13, 5, pal.fosseD); couche(18, 2, pal.preD);
+  couche(33, .5, pal.preD); couche(44, .5, pal.preD);
   couche(0, 1, pal.roadL); couche(1, 4, pal.road);
   for (let n = 0; n < N; n++) {
     const sx = n * u, wx = sx + cx, gyS = ys[n];
     if (gyS === gyS) {
       // les grains: cailloux du chemin, mottes et pierres dans la terre, brins d'herbe au bord
       const h = hsh(Math.round(wx * K) + 7919 * (n & 1));
-      if (h % 7 === 0) R(sx, gyS + 10 + ((h >>> 8) % 40) * u, u, u, pal.dirtDD);
-      if (h % 9 === 4) R(sx, gyS + 9 + ((h >>> 6) % 44) * u, u, 1, pal.dirtD);
-      if (h % 11 === 0) R(sx, gyS + 38 + ((h >>> 9) % 60) * u, u, u, pal.dirtDD);
+      if (h % 6 === 0) R(sx, gyS + 5.5 + ((h >>> 8) % 4) * u, u, u, pal.dirtDD);
+      if (h % 3 === 0) R(sx, gyS + 7.5 - ((h >>> 6) % 4) * u, u, 1.5, pal.fosse);   // l'herbe du talus mord sur l'accotement
+      if (h % 4 === 1) R(sx, gyS + 8 + ((h >>> 7) % 9) * u, u, 1, pal.grass);
+      if (h % 5 === 2) R(sx, gyS + 13 - ((h >>> 9) % 4) * u, u, 1, pal.fosseD);
+      if (h % 3 === 1) R(sx, gyS + 17.5 - ((h >>> 5) % 5) * u, u, 1.5, pal.preD);   // le bord du champ
+      if (h % 4 === 3) R(sx, gyS + 20 + ((h >>> 8) % 70) * u, u, 1.5, pal.preL);
+      if (h % 5 === 4) R(sx, gyS + 21 + ((h >>> 10) % 80) * u, u, 1, pal.preD);
       if (h % 5 === 0) R(sx, gyS + 1 + ((h >>> 4) % 8) * u, u, u, pal.roadD);
       if (h % 6 === 1) R(sx, gyS + 1 + ((h >>> 5) % 7) * u, u, u, pal.roadL);
       if (h % 13 === 0) R(sx, gyS - ((h >>> 3) & 1 ? 1 : u), u, 1, pal.grass);
@@ -3093,11 +3303,19 @@ function drawGround(cx, cy) {
     for (const k of eaux) if (wx >= k.x0 && wx < k.x1) { c = k; break; }
     const i0 = clamp(Math.floor(wx), 0, lev.L), i1 = Math.min(lev.L, i0 + 1);
     const yy = Math.floor((lev.gy[i0] + (lev.gy[i1] - lev.gy[i0]) * clamp(wx - i0, 0, 1)) * K) / K - cy;
-    const q = wx - c.x0, len = c.x1 - c.x0, bank = fi(Math.min(26, q * .9, (len - q) * .9));
-    R(sx, yy + bank, u, H, pal.dirt);
+    const q = wx - c.x0, len = c.x1 - c.x0, bank = fi(Math.min(26, q * .9, (len - q) * .9)), bord = Math.min(q, len - q);
+    // les berges, pis le ruisseau qui s'en vient vers nous en s'élargissant
+    R(sx, yy + bank, u, H, pal.pre);
+    if (bank < 20) R(sx, yy + bank, u, 20 - bank, bank < 13 ? pal.fosse : pal.fosseD);
     R(sx, yy + bank, u, 1, pal.grass);
+    if (bord < 20) {
+      const e = yy + 18 + fi((20 - bord) * 2.6);
+      R(sx, e, u, H, pal.water); R(sx, e, u, 1, pal.dirtD);
+    }
     if (bank > 16) {
-      R(sx, yy + 18, u, bank - 18 + 1, pal.water);
+      R(sx, yy + 18, u, H, pal.water);
+      const v = hsh(Math.round(wx * K) * 3 + 11);
+      if (v % 5 < 2) R(sx, yy + 21 + ((v >>> 6) % 60) * u + ((G.t * 5 + (v >>> 3) % 4) % 4), u, 1, v % 2 ? pal.waterL : pal.mtn);
       if ((wx + (G.t * 8 | 0)) % 9 < 2) R(sx, yy + 18, u, u, pal.waterL);
     }
     const deck = c.intact || !(wx >= c.g0 && wx < c.g1);
@@ -3106,6 +3324,7 @@ function drawGround(cx, cy) {
       if (q < 3 || len - q < 4 || (Math.floor(q) % 30 === 0)) R(sx, yy + 2, u, bank, '#6a4a28');
     } else if (Math.floor(wx) === c.g0 || Math.floor(wx) === c.g1 - 1) R(sx, yy + 1, u, 3, '#9a7448');
   }
+  drawPremierPlan(cx, cy, eaux);
   for (const z of lev.zones) {
     if (z.x1 < cx || z.x0 > cx + W) continue;
     for (let x = z.x0; x < z.x1; x++) {
@@ -3116,6 +3335,28 @@ function drawGround(cx, cy) {
   }
 }
 
+// Le premier plan: tout pousse sous la ligne du chemin, rien ne cache Groloup ni une embûche
+function drawPremierPlan(cx, cy, eaux) {
+  const lev = G.lev, bg = G.bg, pal = G.pal;
+  if (!bg.touffes) return;
+  const sol = x => gyAt(lev, clamp(x, 0, lev.L)) - cy, mouille = (x, m) => eaux.some(k => x > k.x0 - m && x < k.x1 + m);
+  const pas = (p, f) => { for (let i = Math.floor((cx - 16) / p); i * p < cx + W + 16; i++) { const h = hsh(i * 31 + p * 7); f(i * p + h % p, h >>> 5, i); } };
+  pas(13, (x, h) => { if (!mouille(x, 4)) spr(bg.herbes[h % 3], x - cx - 4, sol(x) + 12 + h % 3 - 6); });
+  pas(71, (x, h) => { if (h % 3 && !mouille(x, 8)) spr(bg.quenouilles, x - cx - 6, sol(x) + 21 - 15); });
+  // la clôture: des pieux de cèdre et deux broches, entre le fossé et le champ
+  const P0 = 30, i0 = Math.floor((cx - P0) / P0), i1 = Math.ceil((cx + W + P0) / P0);
+  g.fillStyle = pal.pieuD;
+  for (let i = i0; i < i1; i++) {
+    const a = i * P0, b = a + P0; if (mouille(a, 5) || mouille(b, 5)) continue;
+    const ya = sol(a), yb = sol(b);
+    for (let k = 0; k < P0; k += .5) { const t = k / P0, y = lerp(ya, yb, t) + 3 * t * (1 - t); g.fillRect(fi(a + k - cx), fi(y + 18.5), .5, .5); g.fillRect(fi(a + k - cx), fi(y + 23), .5, .5); }
+  }
+  for (let i = i0; i <= i1; i++) if (!mouille(i * P0, 5)) spr(bg.pieu, i * P0 - cx - 1.5, sol(i * P0) + 30 - 15 + (hsh(i) & 1) * .5);
+  // le foin, de plus en plus proche
+  pas(9, (x, h) => { if (!mouille(x, -6)) spr(bg.touffes[h % 4], x - cx - 6, sol(x) + 36 + h % 5 - 14, h & 8); });
+  pas(7, (x, h) => { if (!mouille(x, -3)) spr(bg.touffes[(h >> 2) % 4], x - cx - 6, sol(x) + 47 + h % 6 - 14, h & 16); });
+  pas(6, (x, h) => { if (!mouille(x, 0)) spr(bg.touffes[(h >> 1) % 4], x - cx - 6, sol(x) + 59 + h % 7 - 14, h & 4); });
+}
 function drawEntities(cx, cy) {
   const lev = G.lev;
   for (const s of lev.solids) {
@@ -3472,6 +3713,7 @@ function drawWorld() {
   drawSky(cx, cy);
   drawDecor(cx, cy);
   drawGround(cx, cy);
+  if (G.pal.night) drawLueurs(cx, cy);
   drawEntities(cx, cy);
   if (G.state === 'descend' && G.police && G.police.actif) {
     // le devant de l'auto est à dx en arrière de Groloup; si la place manque, l'arrière dépasse de l'écran
@@ -3532,8 +3774,14 @@ function drawBouquetArrivee(cx, cy) {
   drawBouquet(lerp(ax, bx, e) - cx, lerp(ay, by, e) - Math.sin(Math.PI * e) * 5 - cy, A.bouquet, .6 * e);
 }
 
+// un fond foncé, coins coupés: les jauges restent lisibles devant un nuage
+function fondHUD(x, y, w, h) {
+  g.fillStyle = 'rgba(22,12,36,.5)';
+  g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, 1, h - 2); g.fillRect(x + w - 1, y + 1, 1, h - 2);
+}
 function drawHUD() {
   const lev = G.lev;
+  fondHUD(1, 1, 121, 20); fondHUD(1, 22, lev.down ? 56 : 28, lev.down ? 9 : 18); fondHUD(123, 1, 104, lev.down ? 28 : 35);
   // jauge d'amour
   spr(SPR.heartBig, 3, 3);
   rect(16, 4, 74, 9, '#ffffff'); rect(17, 5, 72, 7, '#3a1a2a');
@@ -3610,7 +3858,7 @@ function setState(s) { G.state = s; G.stateT = 0; }
 function setLevel(lev) {
   G.lev = lev;
   let m = -Infinity; for (let i = 0; i <= lev.L; i++) if (lev.gy[i] > m) m = lev.gy[i];
-  G.camYBottom = m - 112;
+  G.camYBottom = m - SOL_ECRAN;
 }
 
 function startVisit() {
@@ -3628,7 +3876,7 @@ function startVisit() {
   G.stats = { fleurs: 0, plantes: 0, nids: 0, coeurs: 0, t: 0, mouffette: false, delta: 0, amourDebut: G.amour, pets: 0, causes: {} };
   G.parts = []; G.pops = []; G.arr = null;
   resetPlayer(G.lev.homeX + 40); P.pose = null; P.hidden = false;
-  G.camX = 0; G.camY = gyAt(G.lev, P.x) - 112;
+  G.camX = 0; G.camY = gyAt(G.lev, P.x) - SOL_ECRAN;
   G.tagline = piocher('taglines', TAGLINES);
   setState('intro');
   Sound.play('amour');
@@ -3758,7 +4006,7 @@ function startDescent() {
   setLevel(buildDescent(G.up, G.seed + 1));
   resetPlayer(G.lev.didiX - 30); P.pose = null; P.face = -1; P.vx = -60;
   G.parts = []; G.pops = [];
-  G.camX = clamp(P.x - (W - 105), 0, G.lev.L - W); G.camY = gyAt(G.lev, P.x) - 112;
+  G.camX = clamp(P.x - (W - 105), 0, G.lev.L - W); G.camY = gyAt(G.lev, P.x) - SOL_ECRAN;
   setState('descend');
   Sound.play('descente' + musicNo());
   if (G.oui) pop('Elle a dit OUI!', P.x - 60, P.y - 50, '#ffb0c8', 9);
@@ -3840,7 +4088,7 @@ function startTitle() {
   G.saison = 'printemps'; G.pal = PAL.printemps; G.bg = buildBackground(G.pal);
   if (!titleLev) { titleLev = buildDown(buildUp(1, 4242), 77); titleLev.items = []; }
   setLevel(titleLev);
-  resetPlayer(300); G.camX = 200; G.camY = gyAt(titleLev, 300) - 112;
+  resetPlayer(300); G.camX = 200; G.camY = gyAt(titleLev, 300) - SOL_TITRE;
   G.parts = []; G.pops = [];
   G.save = load('groloup_didi', null);
   G.menuSel = G.save ? 1 : 0;
@@ -3848,12 +4096,13 @@ function startTitle() {
   setState('titre');
   Sound.play('amour');
 }
+const SOL_TITRE = 166;   // au titre, le chemin est plus bas: Groloup pédale sous le menu
 function updateTitle(dt) {
   const lev = G.lev;
   G.camX += 34 * dt;
   if (G.camX > lev.L - 700) G.camX = 200;
   P.x = G.camX + 150; P.y = gyAt(lev, P.x); P.angle = Math.atan(slopeAt(lev, P.x)); P.phase += dt * 9;
-  G.camY = lerp(G.camY, gyAt(lev, P.x) - 112, Math.min(1, dt * 3));
+  G.camY = lerp(G.camY, gyAt(lev, P.x) - SOL_TITRE, Math.min(1, dt * 3));
   if (Math.random() < dt * 2) part('heart', P.x + (Math.random() - .5) * 30, P.y - 40, (Math.random() - .5) * 20, -20, 1.6);
   updateParticles(dt);
   ambient(dt);
@@ -3899,37 +4148,38 @@ function menuOptions() {
 }
 // place de chaque option: une liste à la souris/au clavier, deux colonnes de gros boutons au doigt
 function menuRect(i, n) {
-  if (!touchMode) return { x: 64, y: 99 + i * 10, w: 192, h: 10 };
+  if (!touchMode) return { x: 64, y: 75 + i * 10, w: 192, h: 10 };
   const seul = n % 2 === 1 && i === n - 1;   // le dernier, tout seul sur sa rangée, est centré
-  return { x: seul ? 97 : 34 + (i % 2) * 128, y: 80 + (i >> 1) * 28, w: 124, h: 25 };
+  return { x: seul ? 97 : 34 + (i % 2) * 128, y: 66 + (i >> 1) * 23, w: 124, h: 21 };
 }
 function drawTitle() {
   drawWorld();
-  g.fillStyle = 'rgba(20,8,40,.28)'; g.fillRect(0, 0, W, 100);
+  // le titre et le menu en haut, Groloup et le chemin en bas: rien ne se passe par-dessus lui
+  g.fillStyle = 'rgba(20,8,40,.28)'; g.fillRect(0, 0, W, touchMode ? 64 : 72);
   const bob = Math.sin(G.t * 2) * 1.5;
-  txt('GROLOUP', 160, 14 + bob, 16, '#ffe9a8', 'center');
-  txt('fréquente', 160, 36, 7, '#ffb0c8', 'center');
-  txt('DIDI', 160, 48 - bob, 16, '#ffb0d8', 'center');
-  spr(SPR.heartBig, 104, 52 - bob); spr(SPR.heartBig, 205, 52 - bob);
+  txt('GROLOUP', 160, 8 + bob, 16, '#ffe9a8', 'center');
+  txt('fréquente', 160, 28, 6, '#ffb0c8', 'center');
+  txt('DIDI', 160, 38 - bob, 16, '#ffb0d8', 'center');
+  spr(SPR.heartBig, 104, 41 - bob); spr(SPR.heartBig, 205, 41 - bob);
   const opts = menuOptions(), n = opts.length;
   if (touchMode) {
-    txt(CONFIG.sousTitre, 160, 69, 5, '#ffffff', 'center');
+    txt(CONFIG.sousTitre, 160, 57, 4.6, '#ffffff', 'center');
     opts.forEach(([, s], i) => {
       const r = menuRect(i, n), sel = G.menuSel === i;
       rect(r.x, r.y, r.w, r.h, sel ? '#ffe060' : '#ffffff'); rect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, sel ? '#3a2a5e' : '#1c1430');
       rect(r.x + 1, r.y + r.h - 3, r.w - 2, 2, sel ? '#2a1e48' : '#120c22');
-      txt(s, r.x + r.w / 2, r.y + 10, 5, sel ? '#ffe060' : '#ffffff', 'center');
+      txt(s, r.x + r.w / 2, r.y + 8, 5, sel ? '#ffe060' : '#ffffff', 'center');
     });
-    txt(CONFIG.credit, 160, 172, 4, '#ffffff', 'center');
+    txt(CONFIG.credit, 160, 173, 4, '#ffffff', 'center');
     return;
   }
-  txt(CONFIG.sousTitre, 160, 72, 5, '#ffffff', 'center');
-  g.fillStyle = 'rgba(20,8,40,.5)'; g.fillRect(64, 97, 192, n * 10 + 4);
+  txt(CONFIG.sousTitre, 160, 60, 5, '#ffffff', 'center');
+  fondHUD(64, 73, 192, n * 10 + 4);
   opts.forEach(([, s], i) => {
     const sel = G.menuSel === i;
-    txt((sel ? '> ' : '  ') + s + (sel ? ' <' : '  '), 160, 100 + i * 10, 4.6, sel ? '#ffe060' : '#ffffff', 'center');
+    txt((sel ? '> ' : '  ') + s + (sel ? ' <' : '  '), 160, 76 + i * 10, 4.6, sel ? '#ffe060' : '#ffffff', 'center');
   });
-  txt(CONFIG.credit, 160, 168, 4, '#ffffff', 'center');
+  txt(CONFIG.credit, 160, 173, 4, '#ffffff', 'center');
 }
 // page d'explication: mettre le jeu sur l'écran d'accueil (sur iPhone, c'est la seule façon d'avoir le plein écran)
 function drawInstaller() {
