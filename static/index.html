@@ -843,18 +843,6 @@ function LN(x, x0, y0, x1, y1, col) {
     if (e2 <= dx) { e += dx; y0 += sy; }
   }
 }
-function LN2(x, x0, y0, x1, y1, col) { LN(x, x0, y0, x1, y1, col); LN(x, x0 + 1, y0, x1 + 1, y1, col); }
-function CIRC(x, cx, cy, r, col) {
-  x.fillStyle = col;
-  const vus = new Set();   // chaque point une seule fois: une couleur transparente ne s'empile pas
-  for (let a = 0; a < 64 * K; a++) {
-    const t = a / (64 * K) * Math.PI * 2, o = .5 - .5 / K;   // même centre qu'avant: le milieu du point (cx, cy)
-    for (const rr of r > 2 ? [r, r - 1 / K] : [r]) {
-      const px = fi(cx + o + Math.cos(t) * rr), py = fi(cy + o + Math.sin(t) * rr), cle = px * 4096 + py;
-      if (!vus.has(cle)) { vus.add(cle); x.fillRect(px, py, 1 / K, 1 / K); }
-    }
-  }
-}
 function DISC(x, cx, cy, rx, ry, col) {
   x.fillStyle = col;
   // une vraie ellipse, tranche fine par tranche fine: même encombrement qu'avant (2rx+1 sur 2ry+1), mais ronde
@@ -905,10 +893,6 @@ function MEMBRE(x, x0, y0, x1, y1, r0, r1, col) {
   const u = x.u || 1 / K, n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / u));
   for (let i = 0; i <= n; i++) { const t = i / n, q = r0 + (r1 - r0) * t; ROND(x, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, q, q, col); }
 }
-// Un dessin en lettres au point fin: chaque lettre vaut un demi-point
-function FINES(x, rows, pal, ox, oy) {
-  rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const c = pal[r[i]]; if (c) { x.fillStyle = c; x.fillRect(ox + i / 2, oy + j / 2, .5, .5); } } });
-}
 function rect2(x, X, Y, w, h, col) { x.fillStyle = col; x.fillRect(X, Y, w, h); }
 function ascii(rows, pal, flip) {
   const w = Math.max(...rows.map(r => r.length)), h = rows.length;
@@ -916,7 +900,6 @@ function ascii(rows, pal, flip) {
   lettres(x, rows, pal, 0, 0, flip ? w : 0);
   return c;
 }
-function stamp(x, rows, pal, ox, oy) { lettres(x, rows, pal, ox, oy, 0); }
 // Pose un dessin en lettres. Chaque lettre vaut un point du jeu, coupé en quatre: quand deux voisins de même couleur se
 // touchent par le coin, le coin prend leur couleur (règle « Scale2x »). Les obliques et les rondeurs deviennent deux fois
 // plus fines, les traits droits et les points isolés ne changent pas. « miroir »: largeur du dessin s'il faut le retourner.
@@ -939,6 +922,98 @@ function lettres(x, rows, pal, ox, oy, miroir) {
     for (let k = 0; k < 4; k++) if (q[k]) { x.fillStyle = q[k]; x.fillRect(X + (k & 1) * u, Y + (k >> 1) * u, u, u); }
   }
 }
+
+// ---- Personnages (couleurs inspirées des photos) ----
+const LOOK = {
+  groloup: { hair: '#a8582a', hairD: '#743818', skin: '#f2c49c', skinD: '#d69a74', shirt: '#86b4e4', shirtD: '#5f8cc4',
+    pants: '#7a5230', pantsD: '#5a3a1e', shoe: '#2a1a12' },
+  groloupVieux: { hair: '#d2cdc5', hairD: '#9d978f', skin: '#f0bf98', skinD: '#d09470', shirt: '#2a3550', shirtD: '#1c2438',
+    pants: '#4a5a78', pantsD: '#34405a', shoe: '#2a1a12', glasses: '#9aa6b4' },
+  didiVieille: { hair: '#7a4a2a', hairD: '#5a3418', skin: '#f2c4a0', skinD: '#d49c78', shirt: '#6a3a78', shirtD: '#4c2858',
+    pants: '#6a3a78', pantsD: '#4c2858', shoe: '#2a1a12', glasses: '#d0782a', dress: true },
+};
+const BIKE = { frame: '#d8342a', frameD: '#a82020', chrome: '#c8d0d8', tire: '#1a1a1a', saddle: '#2a1a12' };
+
+// L'ours debout sur ses pattes d'en arrière, tourné vers la gauche (vers Groloup): 30 x 38, les pieds en bas
+function makeOursDebout(pose) {
+  return mkPerso(30, 38, x => {
+    const b = '#2a2222', bD = '#161010', h = '#463a38', rim = '#5a4a48', m = '#a0764e', mD = '#7a5636', griffe = '#e8e0d0';
+    const lean = pose === 'frappe' ? -2 : pose === 'sonne' ? 1 : 0, tx = 13 + lean, ty = 9 + (pose === 'sonne' ? 1 : 0), ep = [14 + lean, 17];
+    const pattes = { garde: [[6, 15], [9, 19]], debout: [[7, 2.6], [21, 3.2]], leve: [[20, 2.6], [8, 19]], frappe: [[2.8, 23], [10, 20]], sonne: [[11, 27], [20, 28]] }[pose];
+    const coude = (a, p, k) => [(a[0] + p[0]) / 2 + k, (a[1] + p[1]) / 2 + 1.4];
+    const bras = (a, p, col, bord) => {
+      const e = coude(a, p, p[1] < 10 ? -1 : 0);
+      if (bord) { MEMBRE(x, a[0], a[1], e[0], e[1], 3.1, 2.7, bord); MEMBRE(x, e[0], e[1], p[0], p[1], 2.7, 2.9, bord); }
+      MEMBRE(x, a[0], a[1], e[0], e[1], 2.6, 2.2, col); MEMBRE(x, e[0], e[1], p[0], p[1], 2.2, 2.4, col);
+    };
+    // bras d'en arrière, jambes, corps
+    bras([ep[0] + 3, ep[1] + 1], pattes[1], bD);
+    MEMBRE(x, 19.6, 30, 20.2, 35, 3.8, 2.8, bD); FORME(x, [[16.6, 35.6], [22.6, 35.2], [23.2, 38], [16.2, 38]], bD);
+    const d = lean / 2;
+    FORME(x, [[12.4 + lean, 13], [16.5 + lean, 11.6], [20.6 + d, 13.6], [23.4 + d, 19], [23.8, 26], [22, 32], [16.5, 34], [10.8, 32], [9.2, 26], [10.2 + d, 18.6]], b);
+    FORME(x, [[21 + d, 14.2], [23.4 + d, 19], [23.8, 26], [22, 32], [20.4, 31], [21.8, 25], [21.4 + d, 19]], bD);
+    MEMBRE(x, 13, 30, 12.6, 35, 3.9, 2.9, b); FORME(x, [[9.4, 35.6], [15.6, 35.2], [16.2, 38], [8.8, 38]], b);
+    for (let k = 0; k < 3; k++) { rect2(x, 9 + k * 1.25, 37.25, .5, .75, griffe); rect2(x, 16.5 + k * 1.25, 37.25, .5, .75, '#a8a090'); }
+    // le poil: des mèches claires vers la lumière, foncées dans le dos
+    for (let i = 0; i < 46; i++) { const X = 11 + d + (hsh(i * 7) % 22) / 2, Y = 16 + (hsh(i * 13) % 32) / 2; FIL(x, X, Y, X - .4, Y + 1, X > 19 + d ? '#0c0808' : i % 3 ? h : bD); }
+    // la tête: oreilles rondes, front, museau pâle, truffe
+    for (const k of [3.4, -3]) { ROND(x, tx + k, ty - 3.8, 1.9, 1.9, b); ROND(x, tx + k, ty - 3.7, 1, 1, '#6a5250'); }
+    FORME(x, [[tx - 4.6, ty - 1.6], [tx - 2.4, ty - 4], [tx + 1.6, ty - 4.4], [tx + 4.8, ty - 1.8], [tx + 5.2, ty + 2.4], [tx + 2, ty + 4.8], [tx - 2.6, ty + 4.2], [tx - 5, ty + 1.6]], b);
+    FIL(x, tx - 1.6, ty - 3.6, tx + 2.4, ty - 3.8, h); FIL(x, tx + 3, ty, tx + 3.6, ty + 2.4, h); FIL(x, tx + 1.6, ty + .6, tx + 2, ty + 3, h);
+    const gueule = pose === 'debout' || pose === 'leve' || pose === 'frappe';
+    if (gueule) { FORME(x, [[tx - 7.6, ty + 3.2], [tx - 2, ty + 3.4], [tx - 2.6, ty + 6.2], [tx - 6.2, ty + 6.4]], mD); FORME(x, [[tx - 7.2, ty + 3.2], [tx - 2.6, ty + 3.4], [tx - 3.2, ty + 5.4], [tx - 6.2, ty + 5.6]], '#6a161c'); FORME(x, [[tx - 5.8, ty + 4.7], [tx - 3.6, ty + 4.5], [tx - 4, ty + 5.4], [tx - 5.8, ty + 5.5]], '#d8606c'); }
+    FORME(x, [[tx - 3, ty - .4], [tx - 6, ty + .3], [tx - 8, ty + 1.4], [tx - 7.8, ty + 3.4], [tx - 5, ty + 4.2], [tx - 2.2, ty + 3.6], [tx - 1.8, ty + 1.4]], m); FIL(x, tx - 7.4, ty + 3.3, tx - 2.8, ty + 3.7, mD); FIL(x, tx - 5.6, ty + .8, tx - 3.4, ty + .3, '#c09468');
+    FORME(x, [[tx - 8.4, ty + .8], [tx - 6.2, ty + .6], [tx - 6.4, ty + 2.4], [tx - 8, ty + 2.6]], '#0a0606'); rect2(x, tx - 8, ty + 1, .5, .5, '#6a6068');
+    if (gueule) for (const [a, l] of [[tx - 7, 1.25], [tx - 3.5, 1.25], [tx - 5.75, .5], [tx - 4.75, .5]]) rect2(x, a, ty + 3.5, .5, l, '#ffffff');
+    if (pose === 'sonne') { for (const [a, e] of [[-2.6, -1.9], [-1.9, -1.2], [-1.2, -.5]]) FIL(x, tx + a, ty + e, tx + a, ty + e, '#f0f0f0'); FIL(x, tx - 1.2, ty - 1.9, tx - 2.6, ty - .5, '#f0f0f0'); FORME(x, [[tx - 6.4, ty + 3.8], [tx - 5, ty + 3.8], [tx - 5.2, ty + 5.6], [tx - 6.2, ty + 5.6]], '#e87a8a'); }
+    else { rect2(x, tx - 2.25, ty - 1.25, 1.25, 1, '#f0f0f0'); rect2(x, tx - 2.25, ty - 1.25, .5, 1, '#000'); FIL(x, tx - 3, ty - 2.2, tx - .8, ty - 1.6, '#0a0606'); }
+    // bras d'en avant, avec ses griffes du côté de Groloup
+    bras(ep, pattes[0], b, rim);
+    const pt = pattes[0];
+    for (let i = 0; i < 12; i++) { const t = i / 12, X = ep[0] + (pt[0] - ep[0]) * t, Y = ep[1] + (pt[1] - ep[1]) * t + 1; FIL(x, X, Y, X + .3, Y + .9, h); }
+    if (pose !== 'sonne') for (let k = 0; k < 4; k++) FIL(x, pt[0] - 1.6, pt[1] - 1.5 + k, pt[0] - 2.7, pt[1] - 1.7 + k * 1.05, griffe);
+  });
+}
+
+// Les gens pis leur bicycle restent en gros points, comme au tout début (redessinés plus fin, ils faisaient peur).
+// Ce bloc a donc ses propres outils de dessin, au point entier.
+const GENS = (() => {
+function P1(x, X, Y, col) { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }
+function LN(x, x0, y0, x1, y1, col) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let e = dx + dy; x.fillStyle = col;
+  for (let n = 0; n < 200; n++) {
+    x.fillRect(x0, y0, 1, 1);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+}
+function LN2(x, x0, y0, x1, y1, col) { LN(x, x0, y0, x1, y1, col); LN(x, x0 + 1, y0, x1 + 1, y1, col); }
+function CIRC(x, cx, cy, r, col) {
+  x.fillStyle = col;
+  for (let a = 0; a < 64; a++) {
+    const t = a / 64 * Math.PI * 2;
+    x.fillRect(Math.round(cx + Math.cos(t) * r), Math.round(cy + Math.sin(t) * r), 1, 1);
+  }
+}
+function rect2(x, X, Y, w, h, col) { x.fillStyle = col; x.fillRect(X, Y, w, h); }
+function ascii(rows, pal, flip) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const [c, x] = mkCanvas(w, h);
+  rows.forEach((r, y) => {
+    for (let i = 0; i < r.length; i++) {
+      const col = pal[r[i]];
+      if (col) P1(x, flip ? w - 1 - i : i, y, col);
+    }
+  });
+  return c;
+}
+function stamp(x, rows, pal, ox, oy) {
+  rows.forEach((r, y) => { for (let i = 0; i < r.length; i++) { const col = pal[r[i]]; if (col) P1(x, ox + i, oy + y, col); } });
+}
 function ik(ax, ay, bx, by, l1, l2, pickFn) {
   let dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
   const maxd = l1 + l2 - .01;
@@ -949,34 +1024,14 @@ function ik(ax, ay, bx, by, l1, l2, pickFn) {
   const k1 = [mx - h * dy / d, my + h * dx / d], k2 = [mx + h * dy / d, my - h * dx / d];
   return pickFn(k1, k2) ? k1 : k2;
 }
-
-// ---- Personnages (couleurs inspirées des photos) ----
-const LOOK = {
-  groloup: { hair: '#a8582a', hairD: '#743818', hairL: '#c87840', skin: '#f2c49c', skinD: '#d69a74', shirt: '#86b4e4', shirtD: '#5f8cc4', shirtL: '#a8ccf0', pantsL: '#92683e',
-    pants: '#7a5230', pantsD: '#5a3a1e', shoe: '#2a1a12' },
-  groloupVieux: { hair: '#d2cdc5', hairD: '#9d978f', hairL: '#eeeae4', shirtL: '#3c4a6a', pantsL: '#5e7090', skin: '#f0bf98', skinD: '#d09470', shirt: '#2a3550', shirtD: '#1c2438',
-    pants: '#4a5a78', pantsD: '#34405a', shoe: '#2a1a12', glasses: '#9aa6b4' },
-  didiVieille: { hair: '#7a4a2a', hairD: '#5a3418', hairL: '#9a6840', shirtL: '#844c94', pantsL: '#844c94', skin: '#f2c4a0', skinD: '#d49c78', shirt: '#6a3a78', shirtD: '#4c2858',
-    pants: '#6a3a78', pantsD: '#4c2858', shoe: '#2a1a12', glasses: '#d0782a', dress: true },
-};
-const BIKE = { frame: '#d8342a', frameD: '#a82020', chrome: '#c8d0d8', tire: '#1a1a1a', saddle: '#2a1a12' };
-
-// Les têtes de profil, 16 x 16 points fins (h/H/L: cheveux, ombre, reflet; b: sourcil; w/e: oeil; m: bouche; c: joue)
 const HEADS = {
-  groloup: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsssH.',
-    'hhhhhhHsssssbbs.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccmssss.', '.HHhhhHsccsmmms.', '..HHhH.Ssssssss.', '.......SSSsss...'],
-  groloupEffort: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsssH.',
-    'hhhhhhHsssssbbs.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccsssss.', '.HHhhhHsccsmmss.', '..HHhH.Ssssmmss.', '.......SSSsss...'],
-  groloupHappy: ['....hhhhhhhh....', '..hhhhhhhhhhhh..', '.hhhhLLLhhhhhhh.', '.hhhLLhhhhLLhhhh', 'hhhhLhhhhLhhhhhh', 'hhhhhhhhhhhhhhhh', 'hhhhhhhhHhhhHhhH', 'hhhhhhhHssHsbbH.',
-    'hhhhhhHssssssss.', 'hhhhhhHsSssssss.', 'HhhhhhHsSssseess', 'HhhhhhhssssseesS', '.HhhhhHsccmssss.', '.HHhhhHsccswwws.', '..HHhH.Sssssmms.', '.......SSSsss...'],
-  groloupVieux: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhs.', 'hhhLhhhhhhhhsss.', 'hhhhhhhhhhhssss.', 'hhhhhhhhhhsssss.', 'hhhhhhhHhsssshh.',
-    'hhhhhhHssssGGGG.', 'hhhhhhHGGGGseeG.', 'HhhhhhHsSsGseeGs', 'HhhhhhhssssGGGGS', '.HhhhhHsccmssss.', '.HHhhhHsccsmmm..', '..HHhh.Ssssssss.', '.......SSSsss...'],
-  didiVieille: ['....hhhhhhh.....', '..hhhhhhhhhhh...', '.hhhLLLhhhhhhh..', '.hhLLhhhhhhhhhh.', 'hhhLhhhhhhhhhhh.', 'hhhhhhhhhhhhsss.', 'hhhhhhhhhhssssss', 'hhhhhhhHhssssbb.',
-    'hhhhhhhHsssGGGG.', 'hhhhhhhHGGGseeG.', 'hhhhhhhHSsGseeGs', 'hhhhhhhHsssGGGGS', 'hhhhhhhHsccmsss.', 'hhhhhhhHsccsmmm.', 'HhhhhhHHSsssss..', 'HHhhhH.SSsss....'],
+  groloup: ['..hhhhh.', '.hhhhhhh', 'hhhhhhhh', 'hhhHsses', 'hhhHssss', '.hhHssms', '...Hsss.', '...ss...'],
+  groloupEffort: ['..hhhhh.', '.hhhhhhh', 'hhhhhhhh', 'hhhHsses', 'hhhHssss', '.hhHsmms', '...HsSs.', '...ss...'],
+  groloupHappy: ['..hhhhh.', '.hhhhhhh', 'hhhhhhhh', 'hhhHsses', 'hhhHssss', '.hhHswws', '...Hsmm.', '...ss...'],
+  groloupVieux: ['..hhhhh.', '.hhhhhhh', 'hhhhhhhs', 'hhhHGeGG', 'hhhHssss', '.hhHswws', '..hHsmm.', '...ss...'],
+  didiVieille: ['..hhhhh.', '.hhhhhhh', 'hhhhhhhs', 'hhhsGeGG', 'hhhsssss', 'hhhswwws', 'hh.ssms.', '...ss...'],
 };
 
-// une chaussure de profil, le bout vers l'avant
-function soulier(x, X, Y, col) { FORME(x, [[X - 1.2, Y - 1.2], [X + .8, Y - 1.2], [X + 2.8, Y - .1], [X + 2.8, Y + .9], [X - 1.2, Y + .9]], col, true); rect2(x, fi(X - 1), fi(Y + .5), 3.5, x.u, 'rgba(255,255,255,.16)'); }
 function drawRider(x, o) {
   // o: ox, hip, sh, hand, bb, crank, look, head, hairFlow, frame
   const L = o.look, ox = o.ox;
@@ -987,47 +1042,52 @@ function drawRider(x, o) {
   const fwd = (a, b) => a[0] > b[0];
   // jambe arrière
   const k2 = ik(hip[0], hip[1], p2[0], p2[1], 7.5, 7.5, fwd);
-  MEMBRE(x, hip[0] + .9, hip[1] + .5, k2[0] + .9, k2[1] + .5, 1.6, 1.2, L.pantsD);
-  MEMBRE(x, k2[0] + .9, k2[1] + .5, p2[0] + .7, p2[1] - .8, L.dress ? .9 : 1.15, L.dress ? .65 : 1, L.dress ? L.skinD : L.pantsD);
-  soulier(x, p2[0], p2[1], L.shoe);
+  LN2(x, hip[0], hip[1], k2[0], k2[1], L.pantsD);
+  LN2(x, k2[0], k2[1], p2[0], p2[1], L.dress ? L.skinD : L.pantsD);
+  x.fillStyle = L.shoe; x.fillRect(Math.round(p2[0]) - 1, Math.round(p2[1]) - 1, 3, 2);
   return { hip, sh, hand, p1 };
 }
 function drawRiderFront(x, o, r) {
   const L = o.look;
   const fwd = (a, b) => a[0] > b[0];
-  // torse: le dos un peu rond, l'ombre derrière, la lumière sur l'épaule
-  const [hx0, hy0] = r.hip, [sx, sy] = r.sh, mx = (hx0 + sx) / 2, my = (hy0 + sy) / 2;
-  const torse = (d, col) => FORME(x, [[hx0 - 1.9 + d, hy0 + 1.2], [mx - 2.3 + d, my + .4], [sx - 2.1 + d, sy + 1], [sx - .8 + d, sy - .7], [sx + 1.4, sy - .4], [sx + 2, sy + 1.6], [mx + 2.3, my + 1], [hx0 + 2.3, hy0 + 1.2]], col);
-  torse(0, L.shirtD); torse(.8, L.shirt);
-  FIL(x, sx - .4, sy + .4, mx + .2, my + .2, L.shirtL || L.shirt); FIL(x, hx0 - 1.6, hy0 + 1, hx0 + 2.2, hy0 + 1, L.shirtD);
-  if (L.dress) FORME(x, [[r.hip[0] - 2, r.hip[1]], [r.hip[0] + 2.4, r.hip[1] + .2], [r.hip[0] + 6.4, r.hip[1] + 2.4], [r.hip[0] + 4.6, r.hip[1] + 6.4], [r.hip[0] + .4, r.hip[1] + 5], [r.hip[0] - 2.2, r.hip[1] + 2.6]], L.pants);   // jupe
+  // torse
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, cx = lerp(r.hip[0], r.sh[0], t), cy = lerp(r.hip[1], r.sh[1], t);
+    for (let k = -2; k <= 1; k++) {
+      const X = Math.round(cx + k), Y = Math.round(cy);
+      const plaid = o.plaid && (((X >> 1) + (Y >> 1)) & 1);
+      P1(x, X, Y, plaid ? L.shirtD : L.shirt);
+    }
+  }
+  if (L.dress) { // jupe
+    for (let i = 0; i < 4; i++) LN(x, r.hip[0] - 2, r.hip[1] + i * .3, r.hip[0] + 5 - i, r.hip[1] + 2 + i, L.pants);
+  }
   // jambe avant
   const lg = o.leg || 7.5;
   const k1 = ik(r.hip[0], r.hip[1], r.p1[0], r.p1[1], lg, lg, fwd);
-  if (!L.dress) MEMBRE(x, r.hip[0] + .7, r.hip[1] + .7, k1[0] + .7, k1[1] + .7, 1.75, 1.35, L.pantsD);
-  MEMBRE(x, k1[0] + .9, k1[1] + .5, r.p1[0] + .7, r.p1[1] - .8, L.dress ? .95 : 1.25, L.dress ? .7 : 1.1, L.dress ? L.skin : L.pants);
-  MEMBRE(x, r.hip[0] + .9, r.hip[1] + .5, k1[0] + .9, k1[1] + .5, 1.6, 1.25, L.pants);
-  FIL(x, r.hip[0] + 1, r.hip[1] - .3, k1[0] + .8, k1[1] - .3, L.pantsL || L.pants);
-  soulier(x, r.p1[0], r.p1[1], L.shoe);
-  // bras: la manche jusqu'au coude, l'avant-bras, la main
-  const el = o.coude || ik(r.sh[0], r.sh[1], r.hand[0], r.hand[1], 5, 5, (a, b) => a[1] > b[1]);
-  MEMBRE(x, el[0] + .5, el[1] + .5, r.hand[0] + .4, r.hand[1] + .4, .85, .65, L.skin);
-  FIL(x, el[0] + .5, el[1] + 1.1, r.hand[0] + .4, r.hand[1] + .9, L.skinD);
-  ROND(x, r.hand[0] + .6, r.hand[1] + .5, 1, .9, L.skin); FIL(x, r.hand[0] + .2, r.hand[1] + 1.1, r.hand[0] + 1.1, r.hand[1] + 1.1, L.skinD);
-  MEMBRE(x, r.sh[0] + .4, r.sh[1] + 1, el[0] + .4, el[1] + .6, 1.35, 1.15, L.shirtD);
-  MEMBRE(x, r.sh[0] + .5, r.sh[1] + .7, el[0] + .6, el[1] + .3, 1.05, .85, L.shirt);
+  LN2(x, r.hip[0], r.hip[1], k1[0], k1[1], L.dress ? L.pants : L.pants);
+  LN2(x, k1[0], k1[1], r.p1[0], r.p1[1], L.dress ? L.skin : L.pants);
+  x.fillStyle = L.shoe; x.fillRect(Math.round(r.p1[0]) - 1, Math.round(r.p1[1]) - 1, 3, 2);
+  // bras
+  const el = ik(r.sh[0], r.sh[1], r.hand[0], r.hand[1], 5, 5, (a, b) => a[1] > b[1]);
+  LN(x, r.sh[0], r.sh[1], el[0], el[1], L.shirtD);
+  LN(x, el[0], el[1], r.hand[0], r.hand[1], L.skin);
+  P1(x, r.hand[0], r.hand[1], L.skinD);
   // tête
   const hx = Math.round(r.sh[0]) - 2, hy = Math.round(r.sh[1]) - 8;
-  const pal = { h: L.hair, H: L.hairD, L: L.hairL || L.hair, s: L.skin, S: L.skinD, b: L.hairD, c: '#f0ab8e', e: '#2a1a16', m: '#a8553f', w: '#ffffff', G: L.glasses || '#333' };
-  rect2(x, hx + 3, hy + 7, 2, 1.5, L.skinD);
-  FINES(x, HEADS[o.head], pal, hx, hy);
+  const pal = { h: L.hair, H: L.hairD, s: L.skin, S: L.skinD, e: '#1a1010', m: '#8a3020', w: '#ffffff', G: L.glasses || '#333' };
+  stamp(x, HEADS[o.head], pal, hx, hy);
   if (o.longHair) { // cheveux longs dans le dos
     for (let i = 0; i < 4; i++) { P1(x, hx, hy + 6 + i, L.hair); P1(x, hx + 1, hy + 6 + i, L.hairD); }
   }
-  if (o.hairFlow != null) { // cheveux au vent: trois mèches qui ondulent
+  if (o.hairFlow != null) { // cheveux au vent
     const f = o.hairFlow;
-    for (const [y0, lg2, c] of [[1.5, 4, L.hair], [3, 4.5, L.hairD], [4.5, 3.5, L.hair]])
-      for (let i = 0; i <= lg2 * 2; i++) { const e = Math.max(.5, 1.5 - i * .14), wy = Math.sin(f * 1.6 + i * .65 + y0) * (.1 + i * .1); rect2(x, hx + .5 - i / 2, fi(hy + y0 + i * .12 + wy), .5, fi(e), c); }
+    for (let i = 1; i <= 4; i++) {
+      const wy = Math.round(Math.sin(f * 1.6 + i * 1.3) * .8);
+      P1(x, hx - i, hy + 1 + (i >> 1) + wy, i % 2 ? L.hair : L.hairD);
+      if (i < 3) P1(x, hx - i, hy + 2 + (i >> 1) + wy, L.hairD);
+    }
   }
 }
 function drawBikeFrame(x, ox, wheelA, crank, opt) {
@@ -1036,7 +1096,6 @@ function drawBikeFrame(x, ox, wheelA, crank, opt) {
   // roues
   for (const c of [R, F]) {
     CIRC(x, c[0], c[1], 5, BIKE.tire); CIRC(x, c[0], c[1], 4.4, BIKE.tire);
-    for (let k = 0; k < 48; k++) { const a = k * Math.PI / 24; rect2(x, fi(c[0] + .25 + Math.cos(a) * 3.9), fi(c[1] + .25 + Math.sin(a) * 3.9), .5, .5, k > 24 && k < 40 ? '#d4dae0' : '#99a1ab'); }   // la jante
     for (let s = 0; s < 3; s++) {
       const a = wheelA + s * Math.PI / 3;
       LN(x, c[0] - Math.cos(a) * 3.6, c[1] - Math.sin(a) * 3.6, c[0] + Math.cos(a) * 3.6, c[1] + Math.sin(a) * 3.6, '#8a929c');
@@ -1094,8 +1153,8 @@ function makeWalker(f, look, standing) {
   const f2 = [9 - st * Math.sin(ph), 35 - (standing ? 0 : Math.max(0, -Math.cos(ph)) * 1.5)];
   const fwd = (a, b) => a[0] > b[0];
   const k2 = ik(hip[0], hip[1], f2[0], f2[1], 5.5, 5.5, fwd);
-  MEMBRE(x, hip[0] + .9, hip[1] + .5, k2[0] + .9, k2[1] + .5, 1.6, 1.2, look.pantsD); MEMBRE(x, k2[0] + .9, k2[1] + .5, f2[0] + .7, f2[1] - 1, 1.15, 1, look.pantsD);
-  soulier(x, f2[0], f2[1], look.shoe);
+  LN2(x, hip[0], hip[1], k2[0], k2[1], look.pantsD); LN2(x, k2[0], k2[1], f2[0], f2[1], look.pantsD);
+  x.fillStyle = look.shoe; x.fillRect(Math.round(f2[0]), 34, 3, 2);
   const o = { look, head: standing ? 'groloupHappy' : 'groloupEffort', plaid: false, leg: 5.5 };
   drawRiderFront(x, o, { hip, sh, hand: standing ? [14, 24] : hand, p1: f1 });
   return c;
@@ -1106,7 +1165,7 @@ function makeBucheron(haut) {
   const L = LOOK.groloup, hip = [12, 25], sh = [13, 16];
   const hand = haut ? [10, 8] : [20, 22];
   const manche = '#8a5a30', fer = '#9aa2ac', fil = '#e0e6ec';
-  MEMBRE(x, hip[0] + .7, hip[1] + .5, 9.7, 34, 1.6, 1.1, L.pantsD); soulier(x, 9, 35, L.shoe);
+  LN2(x, hip[0], hip[1], 9, 35, L.pantsD); x.fillStyle = L.shoe; x.fillRect(8, 34, 3, 2);
   if (haut) { LN(x, 10, 8, 5, 2, manche); rect2(x, 2, 0, 4, 3, fer); rect2(x, 2, 0, 1, 3, fil); }
   drawRiderFront(x, { look: L, head: haut ? 'groloupEffort' : 'groloupHappy', plaid: false, leg: 5.5 }, { hip, sh, hand, p1: [15, 35] });
   if (!haut) { LN(x, 20, 22, 24, 25, manche); rect2(x, 23, 25, 4, 3, fer); rect2(x, 23, 27, 4, 1, fil); }
@@ -1121,63 +1180,22 @@ function makeBoxeur(pose) {
     coup: { hip: [13, 25], sh: [16, 16], m1: [26, 15], m2: [17, 17], f1: [18, 35], f2: [8, 35], tete: 'groloupEffort' },
     esquive: { hip: [11, 25], sh: [8, 17], m1: [15, 15], m2: [13, 18], f1: [15, 35], f2: [6, 35], tete: 'groloupEffort' },
     touche: { hip: [10, 26], sh: [6, 18], m1: [2, 12], m2: [12, 22], f1: [15, 35], f2: [5, 35], tete: 'groloup' },
-    victoire: { hip: [12, 25], sh: [13, 16], m1: [20.6, 6.6], m2: [7, 8], coude: [19.4, 14.2], f1: [16, 35], f2: [8, 35], tete: 'groloupHappy' },
+    victoire: { hip: [12, 25], sh: [13, 16], m1: [17, 6], m2: [9, 8], f1: [16, 35], f2: [8, 35], tete: 'groloupHappy' },
     ko: { hip: [11, 33], sh: [10, 24], m1: [6, 32], m2: [15, 31], f1: [21, 35], f2: [19, 35], tete: 'groloup' },
   }[pose];
   const fwd = (a, b) => a[0] > b[0], bas = (a, b) => a[1] > b[1];
   // jambe d'en arrière, bras d'en arrière (plus foncés)
   const k2 = ik(P0.hip[0], P0.hip[1], P0.f2[0], P0.f2[1], 5.5, 5.5, fwd);
-  MEMBRE(x, P0.hip[0] + .9, P0.hip[1] + .5, k2[0] + .9, k2[1] + .5, 1.6, 1.2, L.pantsD); MEMBRE(x, k2[0] + .9, k2[1] + .5, P0.f2[0] + .7, P0.f2[1] - 1, 1.15, 1, L.pantsD);
-  soulier(x, P0.f2[0], P0.f2[1], L.shoe);
+  LN2(x, P0.hip[0], P0.hip[1], k2[0], k2[1], L.pantsD); LN2(x, k2[0], k2[1], P0.f2[0], P0.f2[1], L.pantsD);
+  x.fillStyle = L.shoe; x.fillRect(Math.round(P0.f2[0]) - 1, Math.round(P0.f2[1]) - 1, 3, 2);
   const s2 = [P0.sh[0] - 1, P0.sh[1] + 1], e2 = ik(s2[0], s2[1], P0.m2[0], P0.m2[1], 5, 5, bas);
-  MEMBRE(x, e2[0] + .5, e2[1] + .5, P0.m2[0], P0.m2[1], .8, .7, L.skinD); MEMBRE(x, s2[0] + .5, s2[1] + .5, e2[0] + .5, e2[1] + .5, 1.1, .95, L.shirtD);
-  ROND(x, P0.m2[0], P0.m2[1], 1.2, 1.2, L.skinD);
-  drawRiderFront(x, { look: L, head: P0.tete, plaid: false, leg: 5.5, coude: P0.coude }, { hip: P0.hip, sh: P0.sh, hand: P0.m1, p1: P0.f1 });
+  LN(x, s2[0], s2[1], e2[0], e2[1], L.shirtD); LN(x, e2[0], e2[1], P0.m2[0], P0.m2[1], L.skinD);
+  rect2(x, Math.round(P0.m2[0]) - 1, Math.round(P0.m2[1]) - 1, 2, 2, L.skinD);
+  drawRiderFront(x, { look: L, head: P0.tete, plaid: false, leg: 5.5 }, { hip: P0.hip, sh: P0.sh, hand: P0.m1, p1: P0.f1 });
   // le poing d'en avant, par-dessus le menton quand il se garde
-  ROND(x, P0.m1[0], P0.m1[1], 1.35, 1.3, L.skin); FIL(x, P0.m1[0] + .6, P0.m1[1] - .7, P0.m1[0] + .6, P0.m1[1] + .8, L.skinD);
+  rect2(x, Math.round(P0.m1[0]) - 1, Math.round(P0.m1[1]) - 1, 2, 2, L.skin); P1(x, P0.m1[0], P0.m1[1], L.skinD);
   return c;
 }
-// L'ours debout sur ses pattes d'en arrière, tourné vers la gauche (vers Groloup): 30 x 38, les pieds en bas
-function makeOursDebout(pose) {
-  return mkPerso(30, 38, x => {
-    const b = '#2a2222', bD = '#161010', h = '#463a38', rim = '#5a4a48', m = '#a0764e', mD = '#7a5636', griffe = '#e8e0d0';
-    const lean = pose === 'frappe' ? -2 : pose === 'sonne' ? 1 : 0, tx = 13 + lean, ty = 9 + (pose === 'sonne' ? 1 : 0), ep = [14 + lean, 17];
-    const pattes = { garde: [[6, 15], [9, 19]], debout: [[7, 2.6], [21, 3.2]], leve: [[20, 2.6], [8, 19]], frappe: [[2.8, 23], [10, 20]], sonne: [[11, 27], [20, 28]] }[pose];
-    const coude = (a, p, k) => [(a[0] + p[0]) / 2 + k, (a[1] + p[1]) / 2 + 1.4];
-    const bras = (a, p, col, bord) => {
-      const e = coude(a, p, p[1] < 10 ? -1 : 0);
-      if (bord) { MEMBRE(x, a[0], a[1], e[0], e[1], 3.1, 2.7, bord); MEMBRE(x, e[0], e[1], p[0], p[1], 2.7, 2.9, bord); }
-      MEMBRE(x, a[0], a[1], e[0], e[1], 2.6, 2.2, col); MEMBRE(x, e[0], e[1], p[0], p[1], 2.2, 2.4, col);
-    };
-    // bras d'en arrière, jambes, corps
-    bras([ep[0] + 3, ep[1] + 1], pattes[1], bD);
-    MEMBRE(x, 19.6, 30, 20.2, 35, 3.8, 2.8, bD); FORME(x, [[16.6, 35.6], [22.6, 35.2], [23.2, 38], [16.2, 38]], bD);
-    const d = lean / 2;
-    FORME(x, [[12.4 + lean, 13], [16.5 + lean, 11.6], [20.6 + d, 13.6], [23.4 + d, 19], [23.8, 26], [22, 32], [16.5, 34], [10.8, 32], [9.2, 26], [10.2 + d, 18.6]], b);
-    FORME(x, [[21 + d, 14.2], [23.4 + d, 19], [23.8, 26], [22, 32], [20.4, 31], [21.8, 25], [21.4 + d, 19]], bD);
-    MEMBRE(x, 13, 30, 12.6, 35, 3.9, 2.9, b); FORME(x, [[9.4, 35.6], [15.6, 35.2], [16.2, 38], [8.8, 38]], b);
-    for (let k = 0; k < 3; k++) { rect2(x, 9 + k * 1.25, 37.25, .5, .75, griffe); rect2(x, 16.5 + k * 1.25, 37.25, .5, .75, '#a8a090'); }
-    // le poil: des mèches claires vers la lumière, foncées dans le dos
-    for (let i = 0; i < 46; i++) { const X = 11 + d + (hsh(i * 7) % 22) / 2, Y = 16 + (hsh(i * 13) % 32) / 2; FIL(x, X, Y, X - .4, Y + 1, X > 19 + d ? '#0c0808' : i % 3 ? h : bD); }
-    // la tête: oreilles rondes, front, museau pâle, truffe
-    for (const k of [3.4, -3]) { ROND(x, tx + k, ty - 3.8, 1.9, 1.9, b); ROND(x, tx + k, ty - 3.7, 1, 1, '#6a5250'); }
-    FORME(x, [[tx - 4.6, ty - 1.6], [tx - 2.4, ty - 4], [tx + 1.6, ty - 4.4], [tx + 4.8, ty - 1.8], [tx + 5.2, ty + 2.4], [tx + 2, ty + 4.8], [tx - 2.6, ty + 4.2], [tx - 5, ty + 1.6]], b);
-    FIL(x, tx - 1.6, ty - 3.6, tx + 2.4, ty - 3.8, h); FIL(x, tx + 3, ty, tx + 3.6, ty + 2.4, h); FIL(x, tx + 1.6, ty + .6, tx + 2, ty + 3, h);
-    const gueule = pose === 'debout' || pose === 'leve' || pose === 'frappe';
-    if (gueule) { FORME(x, [[tx - 7.6, ty + 3.2], [tx - 2, ty + 3.4], [tx - 2.6, ty + 6.2], [tx - 6.2, ty + 6.4]], mD); FORME(x, [[tx - 7.2, ty + 3.2], [tx - 2.6, ty + 3.4], [tx - 3.2, ty + 5.4], [tx - 6.2, ty + 5.6]], '#6a161c'); FORME(x, [[tx - 5.8, ty + 4.7], [tx - 3.6, ty + 4.5], [tx - 4, ty + 5.4], [tx - 5.8, ty + 5.5]], '#d8606c'); }
-    FORME(x, [[tx - 3, ty - .4], [tx - 6, ty + .3], [tx - 8, ty + 1.4], [tx - 7.8, ty + 3.4], [tx - 5, ty + 4.2], [tx - 2.2, ty + 3.6], [tx - 1.8, ty + 1.4]], m); FIL(x, tx - 7.4, ty + 3.3, tx - 2.8, ty + 3.7, mD); FIL(x, tx - 5.6, ty + .8, tx - 3.4, ty + .3, '#c09468');
-    FORME(x, [[tx - 8.4, ty + .8], [tx - 6.2, ty + .6], [tx - 6.4, ty + 2.4], [tx - 8, ty + 2.6]], '#0a0606'); rect2(x, tx - 8, ty + 1, .5, .5, '#6a6068');
-    if (gueule) for (const [a, l] of [[tx - 7, 1.25], [tx - 3.5, 1.25], [tx - 5.75, .5], [tx - 4.75, .5]]) rect2(x, a, ty + 3.5, .5, l, '#ffffff');
-    if (pose === 'sonne') { for (const [a, e] of [[-2.6, -1.9], [-1.9, -1.2], [-1.2, -.5]]) FIL(x, tx + a, ty + e, tx + a, ty + e, '#f0f0f0'); FIL(x, tx - 1.2, ty - 1.9, tx - 2.6, ty - .5, '#f0f0f0'); FORME(x, [[tx - 6.4, ty + 3.8], [tx - 5, ty + 3.8], [tx - 5.2, ty + 5.6], [tx - 6.2, ty + 5.6]], '#e87a8a'); }
-    else { rect2(x, tx - 2.25, ty - 1.25, 1.25, 1, '#f0f0f0'); rect2(x, tx - 2.25, ty - 1.25, .5, 1, '#000'); FIL(x, tx - 3, ty - 2.2, tx - .8, ty - 1.6, '#0a0606'); }
-    // bras d'en avant, avec ses griffes du côté de Groloup
-    bras(ep, pattes[0], b, rim);
-    const pt = pattes[0];
-    for (let i = 0; i < 12; i++) { const t = i / 12, X = ep[0] + (pt[0] - ep[0]) * t, Y = ep[1] + (pt[1] - ep[1]) * t + 1; FIL(x, X, Y, X + .3, Y + .9, h); }
-    if (pose !== 'sonne') for (let k = 0; k < 4; k++) FIL(x, pt[0] - 1.6, pt[1] - 1.5 + k, pt[0] - 2.7, pt[1] - 1.7 + k * 1.05, griffe);
-  });
-}
-
 function makeTandem(f) {
   const [c, x] = mkCanvas(46, 36);
   const crank = f / 8 * Math.PI * 2, wheelA = -f / 8 * Math.PI;
@@ -1191,13 +1209,16 @@ function makeTandem(f) {
   drawRiderFront(x, oG, rG);
   return c;
 }
+return { ascii, drawBikeFrame, makeCyclist, makeWalker, makeBucheron, makeBoxeur, makeTandem };
+})();
+const { drawBikeFrame, makeCyclist, makeWalker, makeBucheron, makeBoxeur, makeTandem } = GENS;
 
 // ---- Sprites simples (ASCII) ----
 const SPR = {};
 function buildSprites() {
   SPR.effort = []; SPR.happy = []; SPR.walk = []; SPR.tandem = [];
   for (let f = 0; f < 8; f++) {
-    SPR.effort.push(makeCyclist('groloup', 'effort', f, LOOK.groloup));
+    SPR.effort.push(makeCyclist('groloupEffort', 'effort', f, LOOK.groloup));
     SPR.happy.push(makeCyclist('groloupHappy', 'happy', f, LOOK.groloup));
     SPR.tandem.push(makeTandem(f));
   }
@@ -1239,29 +1260,13 @@ function buildSprites() {
   }));
   SPR.velo = (() => { const [c, x] = mkCanvas(32, 36); drawBikeFrame(x, 0, 0, 0); return c; })();
   // le père de Didi: casquette, cheveux gris, chemise à carreaux, bras croisés (regarde vers la gauche) — aussi grand que Groloup
-  const unPere = hoche => mkPerso(12, 27, x => {
-    const d = hoche ? .8 : 0, s = '#e8b890', sD = '#c8946c';
-    // la chemise à carreaux d'abord: le motif reste dans la forme
-    const corps = [[2.4, 8.4], [5, 7.6], [8.6, 7.8], [10.6, 9.4], [11, 13], [10.4, 17.4], [2, 17.4], [1.2, 13.4], [1.2, 10]];
-    FORME(x, corps, '#c83a2a'); x.globalCompositeOperation = 'source-atop';
-    for (let k = 0; k < 12; k += 2) { rect2(x, k + .5, 6, 1, 12, 'rgba(30,16,20,.55)'); rect2(x, 0, 7 + k, 12, 1, 'rgba(30,16,20,.55)'); rect2(x, 0, 8.5 + k, 12, x.u, 'rgba(255,220,180,.35)'); }
-    rect2(x, 9.5, 6, 2, 12, 'rgba(0,0,0,.18)'); x.globalCompositeOperation = 'source-over';
-    // pantalon d'étoffe, ceinture, bottines
-    FORME(x, [[2.2, 17.5], [10, 17.5], [10.2, 25.4], [6.6, 25.4], [6.2, 19.6], [5.6, 25.4], [2, 25.4]], '#4a5a3a', true); rect2(x, 8.5, 18.5, .5, 7, '#38462c'); rect2(x, 4.5, 18.5, .5, 7, '#38462c');
-    rect2(x, 2, 17, 8.2, 1, '#3a2a1a'); rect2(x, 3.5, 17, 1, 1, '#c8a850');
-    for (const f of [1, 6]) { FORME(x, [[f + .8, 25], [f + 4.6, 25], [f + 4.6, 27], [f - .6, 27], [f - .6, 26.2]], '#2a1a10', true); rect2(x, f - .5, 26.5, 5, .5, '#5a4030'); }
-    // les bras croisés
-    MEMBRE(x, 10, 10, 9.6, 13.6, 1.5, 1.3, '#8e2820'); MEMBRE(x, 9.6, 13.6, 3.4, 13, 1.35, 1.1, '#a8301f'); FIL(x, 9.4, 12.6, 3.6, 12, '#d0584a'); ROND(x, 2.6, 13, 1.1, 1, s);
-    MEMBRE(x, 2.2, 10.4, 2.6, 14.4, 1.4, 1.2, '#b83426'); MEMBRE(x, 2.8, 14.6, 8, 14.8, 1.2, 1, '#b83426'); ROND(x, 8.8, 14.7, 1, .9, s);
-    // la tête: casquette rouge, tempes grises, moustache
-    rect2(x, 4.5, 6.5 + d, 3, 2, sD);
-    FORME(x, [[2.4, 2.6 + d], [7.6, 2.4 + d], [8.6, 5 + d], [7, 7.6 + d], [4, 7.8 + d], [2.6, 6.8 + d], [2.6, 5.6 + d], [1.4, 5 + d]], s);
-    FORME(x, [[6, 3 + d], [9.2, 3 + d], [9.4, 5.6 + d], [7.8, 7 + d], [7.2, 5 + d]], '#b8b4ac'); FIL(x, 8.4, 3.6 + d, 8.4, 6 + d, '#969288'); rect2(x, 6.5, 4.5 + d, 1, 1.5, sD);
-    FORME(x, [[2.8, 3 + d], [3, .8 + d], [5, 0 + d], [8, .2 + d], [9.6, 1.8 + d], [9.4, 3.4 + d]], '#b8282a'); FORME(x, [[.6, 3.4 + d], [2.4, 2.2 + d], [5.4, 2.8 + d], [5, 3.6 + d]], '#7a1a1a'); FIL(x, 4, 1 + d, 7.4, .8 + d, '#d8504a');
-    if (hoche) FIL(x, 2.9, 4.8 + d, 3.9, 4.8 + d, '#1a1010'); else { rect2(x, 3, 4.25, .5, 1, '#1a1010'); rect2(x, 3.5, 4.25, x.u, 1, '#ffffff'); }
-    FIL(x, 2.6, 3.9 + d, 4, 3.8 + d, '#969288'); FORME(x, [[1.8, 6.2 + d], [3.6, 5.8 + d], [5, 6.8 + d], [3.4, 6.9 + d]], '#a8a49c');
-  });
-  SPR.pere = [unPere(false), unPere(true)];
+  const pere = ['...cccccc...', '..cccccccc..', '.VVccccccc..', '..sssshhh...', '..sessshh...', '..sssssh....', '..smsss.....', '...ssss.....',
+    '..rRrRrRrR..', '.rRrRrRrRrR.', '.RrRrRrRrRr.', '.rRrRrRrRrR.', '.RsAAAAAArR.', '.rAAAAAAsRr.', '.RrRrRrRrRr.', '..rRrRrRrR..', '..RrRrRrRr..', '..bbbbbbbb..',
+    '..pppppppp..', '..pppp.ppp..', '..pppp.ppp..', '..pppp.ppp..', '..pppp.ppp..', '..pppp.ppp..', '..pppp.ppp..', '..pppp.ppp..', '.kkkkk.kkkk.'];
+  const perePal = { c: '#b8282a', V: '#7a1a1a', s: '#e8b890', e: '#1a1010', h: '#b8b4ac', m: '#8a3020', r: '#c83a2a', R: '#2a1a1a',
+    A: '#a8301f', b: '#3a2a1a', p: '#4a5a3a', k: '#2a1a10' };
+  const hoche = ['............'].concat(pere.slice(0, 7).map(r => r.replace('e', 's')), pere.slice(8));
+  SPR.pere = [GENS.ascii(pere, perePal), GENS.ascii(hoche, perePal)];
 
   const heart = ['.XX.XX.', 'XWXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
   SPR.heart = ascii(heart, { X: '#ff4d6d', W: '#ffd0da' });
@@ -1400,103 +1405,48 @@ function buildSprites() {
     rect2(x, 1.25, .5, .5, 2, '#222222');
   }));
 
-  // ---- Les gens de face, dessinés en formes: Didi, Groloup, les mariés ----
-  const oeil = (x, X, Y, iris, ferme) => {
-    const u = x.u;
-    if (ferme) { FIL(x, X - .6, Y + .3, X, Y + .55, '#2a1010'); FIL(x, X, Y + .55, X + .6, Y + .3, '#2a1010'); return; }
-    if (u < 1 / K) { ROND(x, X, Y, .62, .85, '#2a1a16'); rect2(x, fi(X * 2) / 2 - .25, Y + .15, .5, .5, iris); rect2(x, fi(X * 2) / 2 - .5, Y - .6, .5, .5, '#ffffff'); }
-    else rect2(x, fi(X - .5), fi(Y - .5), 1, 1, '#2a1a16');
-  };
-  // un sourire doux: un trait, les coins relevés; « grande »: les dents, pis une lèvre mince (jamais de grande bouche rouge)
-  const bouche = (x, X, Y, sorte) => {
-    const m = '#a8553f';
-    if (sorte === 'plate') { FIL(x, X - .8, Y + .2, X + .8, Y + .2, m); return; }
-    if (sorte === 'grande') { FORME(x, [[X - 1.25, Y - .5], [X + 1.25, Y - .5], [X + 1, Y + .2], [X + .5, Y + .5], [X - .5, Y + .5], [X - 1, Y + .2]], '#ffffff', true); FIL(x, X - .75, Y + .6, X + .75, Y + .6, m); rect2(x, fi(X - 1.5), Y - .5, x.u, x.u, m); rect2(x, fi(X + 1.5) - x.u, Y - .5, x.u, x.u, m); return; }
-    if (x.u < 1 / K) { FIL(x, X - 1.5, Y - .55, X - .9, Y + .1, m); FIL(x, X - .9, Y + .15, X + .9, Y + .15, m); FIL(x, X - .5, Y + .4, X + .5, Y + .4, m); FIL(x, X + .9, Y + .1, X + 1.5, Y - .55, m); }
-    else { FIL(x, X - .6, Y + .4, X + .6, Y + .4, m); FIL(x, X - 1.2, Y - .1, X - 1.2, Y - .1, m); FIL(x, X + 1.2, Y - .1, X + 1.2, Y - .1, m); }
-  };
-  const bras = (x, a, b, c, manche, peau, e) => { MEMBRE(x, b[0], b[1], c[0], c[1], .72 * e, .6 * e, peau); ROND(x, c[0], c[1], .8 * e, .8 * e, peau); MEMBRE(x, a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.15 * e, 1 * e, manche); };
-  const PEAU = '#f4c8a4', PEAUD = '#dba07c';
-  const chevDidi = (x, C) => FORME(x, [[6, -.1], [9.2, .5], [11, 2.8], [11.3, 6.4], [11.9, 9.6], [10.8, 11.6], [9, 11], [6, 9.6], [3, 11], [1.2, 11.6], [.1, 9.6], [.7, 6.4], [1, 2.8], [2.8, .5]], C);
-  const visage = (x, S, SD) => { rect2(x, 5, 6.5, 2, 1.75, SD); FORME(x, [[6, 1.4], [8.4, 2], [9.1, 4.2], [8.7, 6.2], [7.3, 7.5], [6, 7.8], [4.7, 7.5], [3.3, 6.2], [2.9, 4.2], [3.6, 2]], S); };
-  const meches = x => {   // la raie au milieu, les cheveux longs qui encadrent le visage
-    for (const k of [-1, 1]) {
-      const m = q => [6 + k * (q[0] - 6), q[1]];
-      FORME(x, [[5.9, .3], [5.8, 1.5], [4.4, 2.4], [3.5, 3.8], [3.2, 6], [3, 8.4], [2.2, 10.8], [.8, 10.6], [.6, 6.6], [1.2, 2.6], [3, .6]].map(m), '#9a6038');
-      FIL(x, ...m([4.6, 1.4]), ...m([2.6, 3.6]), '#c08a58'); FIL(x, ...m([2.6, 3.6]), ...m([1.8, 8]), '#c08a58'); FIL(x, ...m([1.4, 5]), ...m([1.2, 9.8]), '#7a4424'); FIL(x, ...m([3, 5.4]), ...m([2.6, 9]), '#7a4424');
-    }
-    FIL(x, 6, .2, 6, 1.6, '#7a4424');
-  };
-  const dessinDidi = pose => x => {
-    const H = '#9a6038', k = '#6e4e34', kD = '#523622', d = '#f0e2d2', D = '#b07850';
-    chevDidi(x, '#7a4424');
-    for (const X of [4.6, 7.4]) { MEMBRE(x, X, 16.6, X, 18.6, .7, .55, PEAU); rect2(x, X + .25, 17, .25, 1.75, PEAUD); FORME(x, [[X - 1.1, 19], [X + 1, 19], [X + 1.2, 20], [X - 1.4, 20]], '#5a3a1e', true); }
-    FORME(x, [[3.2, 12.4], [8.8, 12.4], [10, 15], [10.8, 17.2], [6, 17.7], [1.2, 17.2], [2, 15]], k); for (const [a, b] of [[4.4, 3], [6, 6], [7.6, 9]]) FIL(x, a, 13.4, b, 17, kD); FIL(x, 5, 13.6, 4.4, 16.8, '#86644a'); rect2(x, 3, 12.25, 6, .75, kD);
-    const B = { base: [[3, 8.8], [1.9, 10.4], [2.3, 12.2]], leve: [[3.2, 8.6], [1.4, 7], [1.1, 4]] }, mir = q => q.map(a => [12 - a[0], a[1]]);
-    if (pose !== 'croise') { if (!pose.startsWith('joie')) bras(x, ...B.base, d, PEAU, 1); if (!pose.startsWith('joie') && !pose.startsWith('allo')) bras(x, ...mir(B.base), d, PEAU, 1); }
-    FORME(x, [[3.4, 8.2], [5, 7.5], [7, 7.5], [8.6, 8.2], [9, 10], [8.7, 12.7], [3.3, 12.7], [3, 10]], d); rect2(x, 8, 9, .5, 3.5, '#d8c6b4');
-    for (const [a, b] of [[4, 9], [5.5, 9.75], [7, 8.75], [8, 10], [4, 11], [5.5, 11.75], [6.75, 10.75], [8, 11.75]]) { rect2(x, a, b, .5, .5, D); if (x.u < 1 / K) { rect2(x, a - .25, b + .25, .25, .25, '#d89858'); rect2(x, a + .5, b - .25, .25, .25, '#8aa868'); } }
-    visage(x, PEAU, PEAUD); FORME(x, [[4.6, 7.4], [6, 8.8], [7.4, 7.4], [8, 8], [6.4, 9.4], [5.6, 9.4], [4, 8]], '#ffffff', true);
-    ROND(x, 4, 5.9, .75, .55, '#f0a096'); ROND(x, 8, 5.9, .75, .55, '#f0a096');
-    oeil(x, 4.6, 4.6, '#6a4020'); oeil(x, 7.4, 4.6, '#6a4020'); rect2(x, 6, 5.25, .5, x.u, PEAUD);
-    if (x.u < 1 / K || pose === 'croise') for (const q of [-1, 1]) { if (pose === 'croise') FIL(x, 6 + q * 2.1, 3.7, 6 + q * .9, 3.4, '#7a4424'); else { FIL(x, 6 + q * 2.2, 3.4, 6 + q * 1.7, 3, '#8a5a38'); FIL(x, 6 + q * 1.7, 3, 6 + q * .9, 3.1, '#8a5a38'); } }
-    bouche(x, 6, 6.35, pose === 'croise' ? 'plate' : pose.startsWith('joie') ? 'grande' : '');
-    meches(x);
-    if (pose === 'croise') { bras(x, [9, 9], [9.2, 11.2], [4.2, 10.6], d, PEAU, 1); bras(x, [3, 9], [2.8, 11.4], [7.8, 11.6], d, PEAU, 1); MEMBRE(x, 2.9, 11.3, 7.8, 11.5, .7, .6, PEAU); FIL(x, 3.4, 12, 7.6, 12.2, PEAUD); }
-    else if (pose === 'allo1') bras(x, [9, 8.7], [11, 7.6], [10.6, 4.2], d, PEAU, 1); else if (pose === 'allo2') bras(x, [9, 8.7], [10.9, 8.2], [11.3, 5], d, PEAU, 1);
-    else if (pose.startsWith('joie')) { const h = pose === 'joie1' ? 3.6 : 2; bras(x, [3, 8.6], [1.2, 7], [1, h], d, PEAU, 1); bras(x, [9, 8.6], [10.8, 7], [11, h], d, PEAU, 1); }
-  };
-  const didi = pose => mkPerso(12, 20, dessinDidi(pose));
-  SPR.didi = didi('base'); SPR.didiWave = [didi('allo1'), didi('allo2')]; SPR.didiBras = didi('croise'); SPR.didiJoie = [didi('joie1'), didi('joie2')];
-
-  const tignasse = (x, devant) => {   // la grosse tignasse rousse de Groloup
-    if (!devant) { FORME(x, [[6, -.1], [9.4, .5], [11.2, 2.8], [11.2, 5.4], [10, 7.4], [6, 7.6], [2, 7.4], [.8, 5.4], [.8, 2.8], [2.6, .5]], '#743818'); return; }
-    FORME(x, [[6, -.1], [9.3, .4], [11.1, 2.6], [11.1, 5.2], [10, 6.8], [9, 6.6], [9, 4.4], [8.2, 3], [7.2, 3.5], [6.2, 2.7], [5, 3.6], [4, 2.9], [3.1, 4.4], [3, 6.6], [2, 6.8], [.9, 5.2], [.9, 2.6], [2.7, .4]], '#a8582a');
-    for (const [a, b, c, d2] of [[3, 1.4, 2, 3.6], [5, .8, 4, 2.2], [7.4, .9, 8.4, 2.2]]) FIL(x, a, b, c, d2, '#cc8048'); for (const [a, b, c, d2] of [[9.6, 1.6, 10.4, 4.6], [6.4, 1, 6.2, 2.4], [1.7, 4.4, 2.4, 6.2]]) FIL(x, a, b, c, d2, '#743818');
-  };
-  const teteGroloup = (x, ferme, sorte) => {
-    const S = '#f2c49c', SD = '#d69a74';
-    visage(x, S, SD); ROND(x, 3.1, 5, .6, .9, SD); ROND(x, 8.9, 5, .6, .9, SD); ROND(x, 4.1, 6, .7, .5, '#eea288'); ROND(x, 7.9, 6, .7, .5, '#eea288');
-    oeil(x, 4.6, 4.7, '#4a6a9a', ferme); oeil(x, 7.4, 4.7, '#4a6a9a', ferme); if (x.u < 1 / K) for (const q of [-1, 1]) { FIL(x, 6 + q * 2.2, 3.5, 6 + q * 1.7, 3.1, '#8a4820'); FIL(x, 6 + q * 1.7, 3.1, 6 + q * .9, 3.2, '#8a4820'); }
-    FIL(x, 6.2, 4.8, 6.4, 5.5, SD); bouche(x, 6, 6.35, sorte || '');
-  };
-  SPR.groloupFace = mkPerso(12, 20, x => {
-    const c = '#86b4e4', C = '#5f8cc4', cL = '#a8ccf0', p = '#7a5230', pD = '#5a3a1e', S = '#f2c49c';
-    tignasse(x, false);
-    FORME(x, [[2.8, 12.6], [9.2, 12.6], [9.4, 19.2], [6.6, 19.2], [6.1, 14.8], [5.9, 14.8], [5.4, 19.2], [2.6, 19.2]], p, true); for (const X of [5, 8.75]) rect2(x, X, 14, .5, 5, pD); rect2(x, 3.5, 13.5, .5, 5, '#92683e');
-    for (const X of [3.8, 8.2]) FORME(x, [[X - 1.2, 18.9], [X + 1.2, 18.9], [X + 1.7, 20], [X - 1.7, 20]], '#2a1a12', true);
-    bras(x, [2.7, 9.1], [1.5, 11], [1.1, 13], c, S, 1.1); bras(x, [9.3, 9.1], [10.5, 11], [10.9, 13], C, S, 1.1);
-    FORME(x, [[2.9, 8.3], [4.8, 7.6], [7.2, 7.6], [9.1, 8.3], [9.5, 10.2], [9.3, 13], [2.7, 13], [2.5, 10.2]], c); rect2(x, 8.5, 9, .5, 4, C); rect2(x, 3, 9, .5, 3, cL); rect2(x, 5.75, 9, .5, 4, C);
-    for (const X of [3.5, 6.75]) { rect2(x, X, 9.75, 1.75, .5, C); rect2(x, X, 10.25, .25, 1, C); rect2(x, X + 1.5, 10.25, .25, 1, C); }
-    for (let k = 0; k < 3; k++) rect2(x, 5.75, 9.5 + k * 1.25, x.u, x.u, '#ffffff'); rect2(x, 2.75, 12.75, 6.5, .75, '#3a2616'); rect2(x, 5.5, 12.75, 1, .75, '#d8b050');
-    teteGroloup(x); FORME(x, [[4.4, 7.3], [6, 8.9], [7.6, 7.3], [8.3, 8.1], [6.8, 9.6], [6, 8.9], [5.2, 9.6], [3.7, 8.1]], cL, true); tignasse(x, true);
-  });
+  // ---- Didi debout (face) ----
+  const didiPal = { h: '#9a6038', H: '#7a4424', s: '#f4c8a4', e: '#2a1010', c: '#f09a9a', m: '#a02a2a', w: '#fff', d: '#ecdccc', D: '#b07850', b: '#5a3a1e', k: '#6a4a30' };
+  const didi = [
+    '...hhhhhh...', '..hhhhhhhh..', '.hhhhHhhhhh.', '.hhsssssshh.', '.hhsesseshh.', '.hhcsssschh.', '.hhsswwsshh.',
+    'hhh.ssss.hhh', 'hhhdwwwwdhhh', 'hhsdDddDdshh', 'h.sddDdddsh.', '..sdddDdds..', '...dDdddD...', '..kkkkkkkk..',
+    '..kkkkkkkk..', '.kkkkkkkkkk.', '.kkkkkkkkkk.', '....s..s....', '....s..s....', '...bb..bb...'];
+  SPR.didi = GENS.ascii(didi, didiPal);
+  const wave1 = didi.slice(); wave1[9] = 'hhsdDddDdhhs'; wave1[8] = 'hhhdwwwwdhhs'; wave1[10] = 'h.sddDdddh..';
+  const wave2 = wave1.slice(); wave2[7] = 'hhh.ssss.hhs'; wave2[8] = 'hhhdwwwwdhhs'; wave2[9] = 'hhsdDddDdhh.';
+  SPR.didiWave = [GENS.ascii(wave1, didiPal), GENS.ascii(wave2, didiPal)];
+  const croise = didi.slice();
+  croise[6] = '.hhssmmsshh.'; croise[9] = 'hh.dDDDDd.hh'; croise[10] = 'h..sDDDDs.h.'; croise[11] = '...dddDdd...';
+  SPR.didiBras = GENS.ascii(croise, didiPal);
+  const joie1 = didi.slice();
+  joie1[3] = 'shhsssssshhs'; joie1[4] = 'dhhsesseshhd'; joie1[5] = 'dhhcsssschhd'; joie1[6] = 'dhhswwwwshhd';
+  joie1[7] = 'dhh.ssss.hhd'; joie1[8] = 'dhhdwwwwdhhd'; joie1[9] = '.hhdDddDdhh.'; joie1[10] = '.h.ddDddd.h.'; joie1[11] = '...dddDdd...';
+  const joie2 = joie1.slice(); joie2[2] = 'shhhhHhhhhhs'; joie2[3] = 'dhhsssssshhd';
+  SPR.didiJoie = [GENS.ascii(joie1, didiPal), GENS.ascii(joie2, didiPal)];
 
   // ---- Les mariés (20 juillet 1976) ----
-  const marie = ferme => mkPerso(12, 21, x => {
-    const b = '#8fb4dc', B = '#6a90bc', L = '#aecbe8', S = '#f2c49c';
-    tignasse(x, false);
-    FORME(x, [[3, 14], [9, 14], [9.2, 17.5], [10.2, 20.2], [6.5, 20.2], [6.1, 16], [5.9, 16], [5.5, 20.2], [1.8, 20.2], [2.8, 17.5]], b, true); FIL(x, 4.2, 15, 3.8, 20, B); FIL(x, 7.8, 15, 8.2, 20, B);   // les pattes d'éléphant
-    for (const X of [3.6, 8.4]) FORME(x, [[X - 1.4, 20], [X + 1.4, 20], [X + 1.8, 21], [X - 1.8, 21]], '#1a1a1a', true);
-    for (const [k, c] of [[-1, b], [1, B]]) { MEMBRE(x, 6 + k * 3.5, 9.2, 6 + k * 4.6, 11.4, 1.25, 1.1, c); MEMBRE(x, 6 + k * 4.6, 11.4, 6 + k * 4.8, 13.4, 1.1, .9, c); ROND(x, 6 + k * 4.9, 14.4, .85, .85, S); rect2(x, fi(6 + k * 4.8 - .75), 13.25, 1.5, x.u, '#ffffff'); }
-    FORME(x, [[2.8, 8.4], [4.8, 7.6], [7.2, 7.6], [9.2, 8.4], [9.7, 10.4], [9.6, 15.2], [6.3, 15.4], [6, 13.4], [5.7, 15.4], [2.4, 15.2], [2.3, 10.4]], b); rect2(x, 8.75, 9.5, .5, 5.5, B); rect2(x, 3, 10, .5, 4, L);
-    FORME(x, [[4.6, 7.6], [7.4, 7.6], [6.2, 12.6], [5.8, 12.6]], '#ffffff', true); FORME(x, [[5.5, 8.2], [6.5, 8.2], [6.8, 11], [6, 12.4], [5.2, 11]], '#2a3a7a', true); FIL(x, 5.4, 9.6, 6.6, 9, '#d0dcf0'); FIL(x, 5.4, 11, 6.6, 10.4, '#d0dcf0');
-    for (const k of [-1, 1]) FORME(x, [[6 + k * 1.2, 7.7], [6 + k * 2.8, 8.2], [6 + k * 2.6, 10], [6 + k * .3, 12.6]], B, true);
-    rect2(x, 5.75, 13, .5, .5, '#4a6a94'); ROND(x, 8.3, 9.6, .7, .7, '#d8203a'); rect2(x, 8.25, 10.25, .25, .75, '#3a8a3a'); FIL(x, 7.4, 12.6, 8.8, 12.6, B);
-    teteGroloup(x, ferme, 'grande'); tignasse(x, true);
-  });
-  SPR.marie = marie(false); SPR.marieYF = marie(true);
-  SPR.mariee = mkPerso(12, 21, x => {
-    const w = '#ffffff', W1 = '#dfe0ec', W2 = '#c6c8dc';
-    FORME(x, [[6, -.2], [9.8, .6], [11.6, 3.4], [12, 9], [11.8, 13.6], [6, 12.6], [.2, 13.6], [0, 9], [.4, 3.4], [2.2, .6]], '#eceefa');   // le voile
-    chevDidi(x, '#7a4424');
-    FORME(x, [[3.6, 13], [8.4, 13], [10, 16], [11.6, 20.6], [6, 21.2], [.4, 20.6], [2, 16]], w); for (const [a, b] of [[4.6, 2.6], [6, 5.6], [7.4, 9.2]]) FIL(x, a, 14, b, 20.4, W1); FIL(x, 8.4, 14.5, 10.8, 20.2, W2); for (let k = 0; k < 11; k++) ROND(x, 1 + k, 20.4 - Math.abs(k - 5) * .04, .5, .4, k % 2 ? W1 : w);
-    for (const k of [-1, 1]) { MEMBRE(x, 6 + k * 3, 9, 6 + k * 3.8, 11, 1.25, 1, w); MEMBRE(x, 6 + k * 3.8, 11, 6 + k * 1.6, 12.6, .75, .65, PEAU); }
-    FORME(x, [[3.4, 8.3], [5, 7.7], [7, 7.7], [8.6, 8.3], [8.8, 10], [8.3, 13.4], [3.7, 13.4], [3.2, 10]], w); for (let k = 0; k < 4; k++) rect2(x, 4.25 + k, 9.25 + (k % 2) * .5, .5, x.u, W1); rect2(x, 3.75, 13, 4.5, .5, W1);
-    visage(x, PEAU, PEAUD); ROND(x, 4, 5.9, .75, .55, '#f0a096'); ROND(x, 8, 5.9, .75, .55, '#f0a096'); oeil(x, 4.6, 4.6, '#6a4020'); oeil(x, 7.4, 4.6, '#6a4020'); rect2(x, 6, 5.25, .5, x.u, PEAUD); bouche(x, 6, 6.35, 'grande'); meches(x);
-    for (let k = 0; k < 7; k++) { const a = -2.75 + k * .4, X = 6 + Math.cos(a) * 4.4, Y = 3.6 + Math.sin(a) * 3.3; ROND(x, X, Y, .7, .65, k % 2 ? '#ffe9a0' : '#ffffff'); rect2(x, fi(X - .25), fi(Y - .25), .5, .5, k % 2 ? '#ffffff' : '#ffd860'); }   // la couronne de fleurs
-    FORME(x, [[3.8, 13.4], [8.2, 13.4], [7, 16.4], [5, 16.4]], '#3a8a3a'); for (const [a, b] of [[4.6, 12.6], [6, 12], [7.4, 12.6], [5.2, 13.8], [6.8, 13.8], [6, 14.8]]) { ROND(x, a, b, .95, .9, '#d8203a'); rect2(x, a, b, .5, .5, '#9a1028'); rect2(x, a - .5, b - .5, .5, x.u, '#f05a6a'); }
-  });
+  const gPal = { h: '#a8582a', H: '#743818', s: '#f2c49c', e: '#2a1010', w: '#ffffff', b: '#8fb4dc', B: '#6a90bc', v: '#7ea6d0',
+    t: '#2a3a7a', T: '#d0dcf0', r: '#d8203a', k: '#1a1a1a' };
+  SPR.marie = GENS.ascii([
+    '...hhhhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhsssssshh.', '.hHsessesHh.', '.hHssssssHh.', '..HsswwssH..',
+    '...ssssss...', '..bBwtTwBb..', '.bbBvTtvBrb.', '.bbBvtTvBbb.', '.bbbBvvBbbb.', '.bbbbvvbbbb.', '.bbbbbbbbbb.',
+    'sbbbbbbbbbbs', '..bbbbbbbb..', '..bbb..bbb..', '..bbb..bbb..', '.bbbb..bbbb.', '.bbbb..bbbb.', '.kkkk..kkkk.'], gPal);
+  { const lignes = ['...hhhhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhsssssshh.', '.hHeesseeHh.', '.hHssssssHh.', '..HsswwssH..',
+    '...ssssss...', '..bBwtTwBb..', '.bbBvTtvBrb.', '.bbBvtTvBbb.', '.bbbBvvBbbb.', '.bbbbvvbbbb.', '.bbbbbbbbbb.',
+    'sbbbbbbbbbbs', '..bbbbbbbb..', '..bbb..bbb..', '..bbb..bbb..', '.bbbb..bbbb.', '.bbbb..bbbb.', '.kkkk..kkkk.'];
+    SPR.marieYF = GENS.ascii(lignes, gPal); }
+  const mPal = { f: '#ffffff', y: '#ffe9a0', h: '#9a6038', H: '#7a4424', s: '#f4c8a4', e: '#2a1010', w: '#ffffff', W: '#e2e2ec',
+    r: '#d8203a', R: '#9a1028', g: '#3a8a3a', u: '#f4f4ff', v: '#eef0ff', c: '#f09a9a', m: '#b02a3a' };
+  SPR.mariee = GENS.ascii([
+    '.vffhhhhffv.', 'vfyhhhhhhyfv', 'vhhhhHHhhhhv', 'vhhsssssshhv', 'vhhsesseshhv', 'vhhcsssschhv', 'vhhssmmsshhv',
+    'vhhhhsshhhhv', 'vhWWwwwwWWhv', 'vhWWwwwwWWhv', 'v.swwwwwws.v', 'v.swrRrgws.v', '..wgrrRrgw..', '...wgRrgw...',
+    '..wwwuuwww..', '.wwwwuwwwww.', '.wwwwwuwwww.', 'wwwwwwwwwwww', 'wwwWwwwwwWww', 'wwwwwwwwwwww', 'WwwwwwwwwwwW'], mPal);
+  // Groloup de face, habits de tous les jours (pour les intermèdes)
+  SPR.groloupFace = GENS.ascii([
+    '...hhhhhh...', '..hhhhhhhh..', '.hhhhhhhhhh.', '.hhsssssshh.', '.hHsessesHh.', '.hHssssssHh.', '..HsswwssH..',
+    '...ssssss...', '..ccwccwcc..', '.cccccccccc.', '.cccCccCccc.', '.cccccccccc.', 'sccccccccccs', '.pppppppppp.',
+    '..pppppppp..', '..ppp..ppp..', '..ppp..ppp..', '..ppp..ppp..', '..ppp..ppp..', '.kkkk..kkkk.'],
+    { h: '#a8582a', H: '#743818', s: '#f2c49c', e: '#2a1010', w: '#ffffff', c: '#86b4e4', C: '#5f8cc4', p: '#7a5230', k: '#2a1a12' });
   // tapis d'ours (clin d'oeil à la photo de mariage!)
   {
     SPR.tapis = mkPerso(42, 16, x => {
@@ -4850,9 +4800,9 @@ function drawIntermede() {
       FIL(x, 90, 57, 90, 28, '#5a3820', 1); FIL(x, 81.5, 57, 88, 25, '#8a5a30', 1.25); FIL(x, 98.5, 57, 92, 25, '#8a5a30', 1.25); FIL(x, 81.2, 57, 87.6, 25, '#b07c48');
       rect2(x, 80, 26, 20, 21.5, '#d8d2c4'); rect2(x, 80, 26, 19.5, 21, '#fbf9f2'); for (let i = 0; i < 40; i++) rect2(x, 80.5 + (hsh(i * 7) % 37) / 2, 26.5 + (hsh(i * 3) % 40) / 2, .5, .25, '#f0ece0'); rect2(x, 78, 47.5, 24, 1.25, '#8a5a30'); rect2(x, 78, 47.5, 24, .25, '#b07c48'); rect2(x, 88, 24, 4, 2, '#8a5a30');
       if (showLine >= 1) {
-        FORME(x, [[84, 47], [84.6, 41], [87, 39], [93, 39], [95.4, 41], [96, 47]], '#86b4e4'); FIL(x, 86.4, 42, 86, 46.8, '#5f8cc4', .5); FIL(x, 93.6, 42, 94, 46.8, '#6a98d0', .5); FORME(x, [[88, 38.6], [92, 38.6], [90, 41.4]], '#e4b48c', true);
-        FORME(x, [[86.2, 32], [93.8, 32], [93.6, 36.4], [91.6, 39], [88.4, 39], [86.4, 36.4]], '#f2c49c'); FORME(x, [[85, 36.6], [84.8, 31], [87, 28.2], [91, 27.8], [94.4, 29], [95.4, 32.4], [95, 36.8], [93.8, 35.6], [93.4, 32], [90, 32.6], [86.6, 32], [86.4, 35.6]], '#9a4c22'); for (const a of [86, 88, 90, 92, 94]) FIL(x, a, 29.2, a - .4, 31.4, '#c0703a');
-        rect2(x, 88, 34, .75, 1, '#222222'); rect2(x, 91.25, 33.75, .75, 1, '#222222'); FIL(x, 90, 34.6, 90.4, 36, '#d09068'); FIL(x, 88.6, 37, 91.6, 36.8, '#8a3020', .5); ROND(x, 87.4, 36, .6, .5, '#f0a090'); ROND(x, 92.6, 36, .6, .5, '#f0a090');
+        // la même face en gros points que les personnages
+        rect2(x, 86, 29, 8, 3, '#9a4c22'); rect2(x, 86, 32, 8, 6, '#f2c49c'); P1(x, 88, 34, '#222'); P1(x, 91, 34, '#222');
+        rect2(x, 89, 36, 2, 1, '#8a3020'); rect2(x, 84, 38, 12, 8, '#86b4e4'); rect2(x, 86, 32, 1, 4, '#6a3014'); rect2(x, 93, 32, 1, 4, '#6a3014');
       } else for (let i = 0; i < 12; i++) { const a = 82 + (hsh(i + ((t * 2) | 0)) % 29) / 2, b = 28 + (hsh(i * 5) % 34) / 2; FIL(x, a, b, a + 2.6, b - .5 + (i % 3) * .4, ['#86b4e4', '#9a4c22', '#f2c49c'][i % 3], .75); }
       blit(x, SPR.didi, 104, 34);
       MEMBRE(x, 107, 43.4, 104.4, 43.8, .8, .65, '#f4c8a4'); FIL(x, 105, 44, 99.6, 40 + bob, '#7a4a28', .5); FORME(x, [[100, 39.6 + bob], [99, 38.8 + bob], [98.4, 39.4 + bob], [99.4, 40.6 + bob]], '#e83a5a', true);
